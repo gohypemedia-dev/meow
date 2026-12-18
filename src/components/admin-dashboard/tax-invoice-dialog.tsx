@@ -231,7 +231,7 @@ export function TaxInvoiceSheet({
           <div>
             <div className="flex items-center gap-3">
               <img
-                src="/brand/logo.webp"
+                src="/meowganics_logo_transparent.png"
                 alt="Meowganics"
                 className="h-11 w-auto max-w-[130px] object-contain print:h-11"
               />

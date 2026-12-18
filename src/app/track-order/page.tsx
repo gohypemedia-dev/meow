@@ -296,7 +296,7 @@ export default async function TrackOrderPage({
                     {recentOrders.map((recent) => (
                       <li key={recent.number}>
                         <Link
-                          href={`/track-order?order=${recent.number}&email=${encodeURIComponent(user.email)}`}
+                          href={`/track-order?order=${recent.number}&email=${encodeURIComponent(recent.email)}`}
                           className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white/75 px-4 py-3 transition hover:bg-white"
                         >
                           <span className="min-w-0 flex-1">

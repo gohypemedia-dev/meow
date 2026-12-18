@@ -45,7 +45,8 @@ export async function findOrderForTracking(lookup: TrackOrderLookup): Promise<Tr
   if (!Number.isFinite(number) || number <= 0) return null
 
   const order = await getPrisma().order.findFirst({
-    where: { number, email: lookup.email },
+    // Email typed with different capitals or spaces should still match.
+    where: { number, email: { equals: lookup.email.trim(), mode: "insensitive" } },
     select: {
       number: true,
       status: true,
@@ -90,6 +91,8 @@ export async function findOrderForTracking(lookup: TrackOrderLookup): Promise<Tr
 export type RecentOrder = {
   reference: string
   number: number
+  /** Email the order was placed with (can differ from the signed-in account's). */
+  email: string
   status: TrackedOrder["status"]
   statusLabel: string
   placedAt: string
@@ -103,11 +106,12 @@ export async function listRecentOrders(user: { id: string; email: string }, take
     where: { OR: [{ userId: user.id }, { email: { equals: user.email, mode: "insensitive" } }] },
     orderBy: { createdAt: "desc" },
     take,
-    select: { number: true, status: true, total: true, createdAt: true, items: { select: { quantity: true } } },
+    select: { number: true, email: true, status: true, total: true, createdAt: true, items: { select: { quantity: true } } },
   })
   return orders.map((order) => ({
     reference: `MG-${String(order.number).padStart(5, "0")}`,
     number: order.number,
+    email: order.email,
     status: order.status,
     statusLabel: STATUS_COPY[order.status].label,
     placedAt: order.createdAt.toISOString(),

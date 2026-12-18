@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/select"
 import type { AdminCategoryOption } from "@/lib/server/dal/categories"
 import type { AdminCollectionOption } from "@/lib/server/dal/products"
+import { SHOW_TAX_FEATURES } from "@/lib/features"
 
 const inputClass =
   "h-10 w-full rounded-lg border border-black/25 bg-white px-3 text-sm outline-none transition placeholder:text-black/40 focus:border-black focus:ring-2 focus:ring-black/10 aria-invalid:border-red-700 aria-invalid:ring-red-100"
@@ -693,7 +694,8 @@ export function ProductEditor({
                 </label>
               </div>
 
-              {/* GST & IGST Pricing Controls */}
+              {/* GST & IGST Pricing Controls (hidden for now: SHOW_TAX_FEATURES in lib/features.ts) */}
+              {SHOW_TAX_FEATURES && (
               <div className="border-t border-black/10 bg-neutral-50/70 px-4 py-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-black/80">
@@ -787,6 +789,7 @@ export function ProductEditor({
                   </>
                 )}
               </div>
+              )}
             </Card>
 
             <Card title="Inventory" className="mt-4">

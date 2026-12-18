@@ -16,6 +16,7 @@ import { TaxInvoiceDialog } from "@/components/admin-dashboard/tax-invoice-dialo
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { getOrderForAdmin } from "@/lib/server/dal/orders"
+import { SHOW_TAX_FEATURES } from "@/lib/features"
 
 export const metadata: Metadata = {
   title: "Order | Meowganics Admin",
@@ -94,11 +95,13 @@ export default async function OrderDetailPage({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <TaxInvoiceDialog
-                    order={order}
-                    buttonVariant="header"
-                    buttonLabel="Tax Invoice"
-                  />
+                  {SHOW_TAX_FEATURES && (
+                    <TaxInvoiceDialog
+                      order={order}
+                      buttonVariant="header"
+                      buttonLabel="Tax Invoice"
+                    />
+                  )}
                   <OrderDetailActions order={order} />
                 </div>
               </header>
@@ -173,7 +176,8 @@ export default async function OrderDetailPage({
                     </div>
                   </Card>
 
-                  {/* GST & TAX SECTION */}
+                  {/* GST & TAX SECTION (hidden for now: SHOW_TAX_FEATURES in lib/features.ts) */}
+                  {SHOW_TAX_FEATURES && (
                   <Card>
                     <div className="flex flex-col gap-2 border-b border-black/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center gap-2">
@@ -354,11 +358,13 @@ export default async function OrderDetailPage({
                       </div>
                     </div>
                   </Card>
+                  )}
                 </div>
 
                 {/* Right Aside */}
                 <aside className="space-y-4">
-                  {/* Invoice Quick Card */}
+                  {/* Invoice Quick Card (hidden for now: SHOW_TAX_FEATURES) */}
+                  {SHOW_TAX_FEATURES && (
                   <Card>
                     <div className="border-b border-black/10 px-5 py-4">
                       <div className="flex items-center justify-between">
@@ -405,6 +411,7 @@ export default async function OrderDetailPage({
                       </div>
                     </div>
                   </Card>
+                  )}
 
                   {/* Order Status Card */}
                   <Card>

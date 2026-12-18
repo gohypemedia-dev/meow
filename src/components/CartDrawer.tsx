@@ -175,7 +175,7 @@ export default function CartDrawer() {
                 className="flex-1 overflow-y-auto overscroll-contain touch-pan-y flex flex-col relative"
               >
                 {/* 1. Full-bleed Hero Image */}
-                <div className="relative w-full flex-1 min-h-36 min-[460px]:flex-none min-[460px]:aspect-[4/4.2]">
+                <div className="relative w-full flex-1 min-h-32">
                   <Image
                     src={cleanBean.image}
                     alt={cleanBean.name}
@@ -208,7 +208,7 @@ export default function CartDrawer() {
                 </div>
 
                 {/* 2. White Blur Content Area */}
-                <div className="shrink-0 min-[460px]:flex-1 -mt-px bg-white/90 backdrop-blur-xl px-4 min-[380px]:px-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 flex flex-col">
+                <div className="shrink-0 -mt-px bg-white/90 backdrop-blur-xl px-4 min-[380px]:px-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 flex flex-col">
                   
                   {/* Quantity & Pricing Row */}
                   <div className="w-full rounded-[20px] bg-black/[0.03] border border-black/10 p-3 sm:p-3.5 mt-3 mb-3">

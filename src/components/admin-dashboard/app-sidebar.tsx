@@ -172,11 +172,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 group-data-[collapsible=icon]:px-0">
           <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-black/10">
             <Image
-              src="/brand/favicon.png"
+              src="/icon-192.png"
               alt="Meowganics"
-              width={32}
-              height={32}
-              className="size-7 object-contain"
+              width={192}
+              height={192}
+              className="size-8 object-contain"
             />
           </div>
           <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">

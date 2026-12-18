@@ -12,6 +12,7 @@ import {
   Cat,
   ChevronLeft,
   Headset,
+  LayoutDashboard,
   // House, (bottom bar)
   Loader2,
   LogOut,
@@ -683,6 +684,18 @@ export function ProfileContent({
               Messages
             </a>
           </div>
+
+          {/* Admins and staff: straight to the dashboard. */}
+          {user.isStaff && (
+            <Link
+              href="/dashboard"
+              onClick={onClose}
+              className={`mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-white font-heading text-sm font-semibold text-black shadow-[0_6px_16px_rgba(0,0,0,0.3)] transition hover:bg-white/90 ${inDrawer ? "h-11" : "h-12"}`}
+            >
+              <LayoutDashboard className="size-4" />
+              Open dashboard
+            </Link>
+          )}
         </section>
 
         {/* ── Orders + Rewards ── */}
