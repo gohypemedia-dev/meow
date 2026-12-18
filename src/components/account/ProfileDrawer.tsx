@@ -56,7 +56,7 @@ export default function ProfileDrawer() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "110%", opacity: 0 }}
               transition={{ type: "spring", damping: 28, stiffness: 280 }}
-              className="pointer-events-auto relative flex max-h-[calc(100svh-1.5rem)] w-full max-w-[420px] flex-col overflow-hidden rounded-[36px] lg:max-h-[calc(100svh-3rem)] lg:max-w-[390px] lg:rounded-[38px] bg-[radial-gradient(120%_80%_at_50%_0%,#FFFFFF_0%,#FEF8EA_55%,#CFE5F8_100%)] text-black shadow-[0_25px_70px_rgba(0,0,0,0.3)] ring-1 ring-black/5"
+              className="pointer-events-auto relative flex max-h-[calc(100svh-1.5rem)] w-full max-w-[440px] flex-col overflow-hidden rounded-[36px] lg:max-h-[calc(100svh-3rem)] lg:max-w-[440px] lg:rounded-[38px] bg-[radial-gradient(120%_80%_at_50%_0%,#FFFFFF_0%,#FEF8EA_55%,#CFE5F8_100%)] text-black shadow-[0_25px_70px_rgba(0,0,0,0.3)] ring-1 ring-black/5"
             >
               {state.status === "ready" ? (
                 <FitToScreen>
