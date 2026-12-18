@@ -8,9 +8,9 @@ import { toast } from "sonner"
 import { authClient } from "@/lib/auth-client"
 import { usePageContent } from "@/lib/site-content-context"
 
-const labelClass = "mb-2 block text-[13px] font-normal uppercase leading-none tracking-[0.04em] text-black"
+const labelClass = "mb-1.5 block text-xs font-semibold text-black/60"
 const inputClass =
-  "auth-form-input h-12 w-full border border-black bg-white px-4 text-[16px] sm:text-[14px] text-black outline-none placeholder:text-black/40 focus:ring-1 focus:ring-black"
+  "auth-form-input h-12 w-full rounded-2xl border border-black/15 bg-white px-4 text-[16px] sm:text-sm text-black outline-none transition placeholder:text-black/35 focus:border-black/60"
 const linkClass = "underline underline-offset-4 text-black transition-opacity hover:opacity-70"
 
 function GoogleIcon() {
@@ -82,12 +82,12 @@ export function LoginPanel({ next = "/#product" }: { next?: string }) {
 
   return (
     <div className="w-full max-w-md text-black">
-      <h1 className="type-title text-black">{page.text("intro", "heading")}</h1>
+      <h1 className="font-heading text-3xl font-semibold text-black">{page.text("intro", "heading")}</h1>
       <p className="mt-2 text-[14px] leading-[1.6] text-black/65">{page.text("intro", "text")}</p>
 
       {showEmail ? (
-        <form onSubmit={handleEmailLogin} className="mt-8">
-          <fieldset disabled={isPending} className="space-y-5">
+        <form onSubmit={handleEmailLogin} className="mt-8 lg:mt-[clamp(1rem,3.5vh,2rem)]">
+          <fieldset disabled={isPending} className="space-y-5 lg:space-y-[clamp(0.75rem,2.2vh,1.25rem)]">
             <div>
               <label htmlFor="login-email" className={labelClass}>
                 Email
@@ -139,7 +139,7 @@ export function LoginPanel({ next = "/#product" }: { next?: string }) {
 
             <button
               type="submit"
-              className="h-12 w-full cursor-pointer bg-black px-5 text-[13px] font-normal uppercase tracking-[0.04em] text-white transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-50"
+              className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-black px-5 font-heading text-[15px] font-semibold text-white shadow-[0_8px_20px_rgba(17,17,17,0.18)] transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-50"
             >
               {isPending ? "Logging in…" : page.text("email", "button")}
             </button>
@@ -148,7 +148,7 @@ export function LoginPanel({ next = "/#product" }: { next?: string }) {
       ) : null}
 
       {showEmail && showGoogle ? (
-        <div className="my-6 flex items-center gap-3 text-[12px] uppercase tracking-[0.04em] text-black/45">
+        <div className="my-6 lg:my-[clamp(0.75rem,2.6vh,1.5rem)] flex items-center gap-3 text-xs text-black/45">
           <span aria-hidden="true" className="h-px flex-1 bg-black/15" />
           <span>or</span>
           <span aria-hidden="true" className="h-px flex-1 bg-black/15" />
@@ -160,7 +160,7 @@ export function LoginPanel({ next = "/#product" }: { next?: string }) {
           type="button"
           onClick={handleGoogleLogin}
           disabled={isPending}
-          className={`${showEmail ? "" : "mt-8 "}flex h-12 w-full cursor-pointer items-center justify-center gap-3 border border-black bg-white px-4 text-[13px] font-normal uppercase tracking-[0.04em] text-black transition-colors hover:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-50`}
+          className={`${showEmail ? "" : "mt-8 "}flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-black/20 bg-white px-4 font-heading text-[15px] font-semibold text-black transition-colors hover:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-50`}
         >
           <GoogleIcon />
           <span>{isPending ? "Connecting…" : page.text("social", "google")}</span>
@@ -168,7 +168,7 @@ export function LoginPanel({ next = "/#product" }: { next?: string }) {
       ) : null}
 
       {page.show("signup") ? (
-        <p className="mt-8 text-center text-[14px] text-black/65">
+        <p className="mt-8 lg:mt-[clamp(1rem,3.5vh,2rem)] text-center text-[14px] text-black/65">
           {page.text("signup", "text")}{" "}
           <Link href="/signin" className={`${linkClass} font-medium`}>
             {page.text("signup", "link")}
@@ -177,7 +177,7 @@ export function LoginPanel({ next = "/#product" }: { next?: string }) {
       ) : null}
 
       {page.show("terms") ? (
-        <p className="mt-6 text-center text-[12px] leading-[1.5] text-black/50">
+        <p className="mt-6 lg:mt-[clamp(0.75rem,2.6vh,1.5rem)] text-center text-[12px] leading-[1.5] text-black/50">
           {page.text("terms", "text")}{" "}
           <Link href="/terms-and-conditions" className={linkClass}>
             Terms
