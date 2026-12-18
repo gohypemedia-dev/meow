@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, useMotionValue, useSpring, useTransform, animate } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import HeroOfferBanner from "./HeroOfferBanner";
 import { useCart } from "@/context/CartContext";
 import { useCleanBean, formatPrice } from "@/lib/useCleanBean";
 import { isCouponTag } from "@/lib/coupons";
+import { usePageContent } from "@/lib/site-content-context";
 import CartIcon from "@/components/CartIcon";
 import ProfileMenu from "@/components/ProfileMenu";
 
@@ -89,12 +90,36 @@ export default function HeroScrollExperience() {
   }, []);
   const { totalItems, openCart, addToCart } = useCart();
 
-  // Clean Bean price comes live from Shopify; other slides keep their static data.
+  // Product (name, price, photo, tags, net weight): Dashboard → Products.
+  // Slide copy and photos: Dashboard → Website content → Home page.
   const cleanBean = useCleanBean();
-  const liveItems: OryzoItem[] = ORYZO_ITEMS.map((item) =>
-    item.id === "clean-bean-original"
-      ? { ...item, priceNum: cleanBean.price, price: formatPrice(cleanBean.price, cleanBean.currencyCode) }
-      : item
+  const page = usePageContent("homePage");
+  const showComingSoonSlide = page.show("slide2");
+  const slide1Label = page.text("slide1", "label");
+  const slide1Image = page.text("slide1", "image") || cleanBean.image;
+  const slide2Label = page.text("slide2", "label");
+  const slide2Image = page.text("slide2", "image");
+  const slide2Badge = page.text("slide2", "badge");
+  const liveItems: OryzoItem[] = useMemo(
+    () =>
+      ORYZO_ITEMS.flatMap((item) => {
+        if (item.id === "clean-bean-original") {
+          return [{
+            ...item,
+            flavor: slide1Label,
+            image: slide1Image,
+            priceNum: cleanBean.price,
+            price: formatPrice(cleanBean.price, cleanBean.currencyCode),
+          }];
+        }
+        if (item.isComingSoon) {
+          return showComingSoonSlide
+            ? [{ ...item, flavor: slide2Label, image: slide2Image, price: slide2Badge, comingSoonDrop: slide2Badge }]
+            : [];
+        }
+        return [item];
+      }),
+    [slide1Label, slide1Image, cleanBean.price, cleanBean.currencyCode, showComingSoonSlide, slide2Label, slide2Image, slide2Badge]
   );
 
   useEffect(() => {
@@ -305,31 +330,31 @@ export default function HeroScrollExperience() {
   });
 
   const currentItem = liveItems[activeIndex] || liveItems[0];
-  const TOTAL_SLIDES = ORYZO_ITEMS.length;
+  const TOTAL_SLIDES = liveItems.length;
 
   const handleSlideNext = useCallback(() => {
     if (introPhase !== "docked") return;
     setSlideDir(1);
     setActiveIndex((prev) => {
-      const nextIdx = prev < ORYZO_ITEMS.length - 1 ? prev + 1 : 0;
-      if (ORYZO_ITEMS[nextIdx]?.isComingSoon && stage === "details") {
+      const nextIdx = prev < liveItems.length - 1 ? prev + 1 : 0;
+      if (liveItems[nextIdx]?.isComingSoon && stage === "details") {
         setStage("carousel");
       }
       return nextIdx;
     });
-  }, [introPhase, stage]);
+  }, [introPhase, stage, liveItems]);
 
   const handleSlidePrev = useCallback(() => {
     if (introPhase !== "docked") return;
     setSlideDir(-1);
     setActiveIndex((prev) => {
-      const prevIdx = prev > 0 ? prev - 1 : ORYZO_ITEMS.length - 1;
-      if (ORYZO_ITEMS[prevIdx]?.isComingSoon && stage === "details") {
+      const prevIdx = prev > 0 ? prev - 1 : liveItems.length - 1;
+      if (liveItems[prevIdx]?.isComingSoon && stage === "details") {
         setStage("carousel");
       }
       return prevIdx;
     });
-  }, [introPhase, stage]);
+  }, [introPhase, stage, liveItems]);
 
   const handleNext = useCallback(() => {
     if (isDocked && stage === "carousel") {
@@ -654,7 +679,7 @@ export default function HeroScrollExperience() {
     addToCart(
       {
         productId: item.id,
-        name: item.flavorId ? `Clean Bean - ${item.flavor}` : item.flavor,
+        name: item.flavorId ? `${cleanBean.name} - ${item.flavor}` : item.flavor,
         flavor: item.flavorId
           ? {
               id: item.flavorId,
@@ -669,7 +694,6 @@ export default function HeroScrollExperience() {
           volume: "6L / Single",
         },
         price: item.priceNum || cleanBean.price,
-        variantId: item.id === "clean-bean-original" ? cleanBean.variantId : undefined,
         image: item.image,
         quantity: 1,
       },
@@ -902,7 +926,7 @@ export default function HeroScrollExperience() {
                 : "bg-white text-brand-black"
             }`}
           >
-            <span>Shop Litter</span>
+            <span>{page.text("header", "shopButton")}</span>
             <svg className="w-3.5 h-3.5 stroke-current stroke-2 fill-none" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
@@ -1003,8 +1027,8 @@ export default function HeroScrollExperience() {
             } w-full h-full block relative z-10 transition-transform`}
           >
             <Image
-              src="/product-bag.png"
-              alt="Clean Bean Product Bag"
+              src={page.text("hero", "bag")}
+              alt={page.text("hero", "bagAlt")}
               fill
               sizes="(max-width: 768px) 380px, 440px"
               className="object-contain"
@@ -1034,7 +1058,7 @@ export default function HeroScrollExperience() {
         <div className="relative w-full h-full flex items-center justify-center overflow-visible">
 
           {/* ── Side Thumbnail Previews (Visible in Stage 1: Carousel when slide is active) ── */}
-          {ORYZO_ITEMS.map((prod, index) => {
+          {liveItems.map((prod, index) => {
             const offset = index - activeIndex;
             const abs = Math.abs(offset);
             const sign = Math.sign(offset);
@@ -1158,7 +1182,7 @@ export default function HeroScrollExperience() {
               <motion.div
                 className="absolute inset-0 flex flex-row pointer-events-auto"
                 animate={{
-                  x: `calc(${-activeIndex * (100 / ORYZO_ITEMS.length)}% + ${dragOffset}px)`,
+                  x: `calc(${-activeIndex * (100 / liveItems.length)}% + ${dragOffset}px)`,
                 }}
                 transition={
                   dragOffset !== 0
@@ -1166,15 +1190,15 @@ export default function HeroScrollExperience() {
                     : { type: "spring", stiffness: 260, damping: 28 }
                 }
                 style={{
-                  width: `${ORYZO_ITEMS.length * 100}%`,
+                  width: `${liveItems.length * 100}%`,
                   pointerEvents: stage === "carousel" ? "auto" : "none",
                 }}
               >
-                {ORYZO_ITEMS.map((prod, index) => (
+                {liveItems.map((prod, index) => (
                   <div
                     key={prod.id}
                     className="relative flex-shrink-0 h-full"
-                    style={{ width: `${100 / ORYZO_ITEMS.length}%` }}
+                    style={{ width: `${100 / liveItems.length}%` }}
                   >
                     <Image
                       src={prod.image}
@@ -1182,13 +1206,13 @@ export default function HeroScrollExperience() {
                       fill
                       sizes="(max-width: 640px) 300px, 380px"
                       className="object-cover object-center"
-                      priority={index === 0 || index === ORYZO_ITEMS.length - 1}
+                      priority={index === 0 || index === liveItems.length - 1}
                       draggable={false}
                     />
                     {prod.isComingSoon && (
                       <div className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 z-20 px-3 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/20 text-white font-heading text-[10px] sm:text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-lg select-none">
                         <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                        <span>Coming Soon</span>
+                        <span>{prod.comingSoonDrop || "Coming Soon"}</span>
                       </div>
                     )}
                   </div>
@@ -1272,7 +1296,7 @@ export default function HeroScrollExperience() {
 
                 {/* 2. Content Layer (Staggered Entry after the transparent glass appears) */}
                 <div className="@container relative z-10">
-                  {/* Small eyebrow above the title: the product name from Shopify */}
+                  {/* Small eyebrow above the title: the product name */}
                   <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{
@@ -1304,7 +1328,7 @@ export default function HeroScrollExperience() {
                     }}
                     className="text-[min(34px,6.6cqw)] whitespace-nowrap truncate font-heading font-black tracking-tight text-white mb-1 sm:mb-3 leading-tight drop-shadow-md"
                   >
-                    {currentItem.id === "clean-bean-original" ? "CLEAN BEAN" : currentItem.flavor.toUpperCase()}
+                    {currentItem.id === "clean-bean-original" ? page.text("slide1", "detailsTitle") : currentItem.flavor.toUpperCase()}
                   </motion.h1>
 
                   <motion.p
@@ -1335,7 +1359,7 @@ export default function HeroScrollExperience() {
                     )}
                   </motion.p>
 
-                  {/* Feature tags (Shopify product tags, excluding coupon codes) */}
+                  {/* Feature tags (product tags, excluding coupon codes) */}
                   {currentItem.id === "clean-bean-original" && (cleanBean.tags?.length ?? 0) > 0 && (
                     <motion.ul
                       initial={{ opacity: 0, y: 12 }}
@@ -1391,9 +1415,9 @@ export default function HeroScrollExperience() {
                     <span className="text-[26px] sm:text-[40px] md:text-[48px] leading-none font-heading font-black text-white tracking-tight">
                       {currentItem.price}
                     </span>
-                    {currentItem.id === "clean-bean-original" && (
+                    {currentItem.id === "clean-bean-original" && cleanBean.netWeight && (
                       <span className="mt-1 text-[9px] sm:text-[11px] font-mono font-bold uppercase tracking-widest text-[#A9D3F4]">
-                        Net Wt. 2.75 kg
+                        Net Wt. {cleanBean.netWeight}
                       </span>
                     )}
                   </div>
@@ -1408,7 +1432,7 @@ export default function HeroScrollExperience() {
                   >
                     <CartIcon className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 shrink-0" />
                     <span className="truncate">
-                      {addedAnimation ? "Added! 🐾" : "Add to Cart"}
+                      {addedAnimation ? page.text("slide1", "addedText") : page.text("slide1", "addButton")}
                     </span>
                   </button>
                 </motion.div>
@@ -1527,8 +1551,8 @@ export default function HeroScrollExperience() {
             className="flex items-center gap-1.5 sm:gap-2 text-brand-black font-heading font-bold cursor-pointer hover:scale-105 active:scale-95 transition-all bg-brand-white/90 hover:bg-brand-white backdrop-blur-md px-3 sm:px-5 lg:px-3.5 py-1 sm:py-2 lg:py-1 rounded-full border border-brand-black/20 shadow-md text-[10.5px] sm:text-sm lg:text-xs"
           >
             <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-brand-black animate-pulse" />
-            <span className="sm:hidden">Scroll to explore</span>
-            <span className="hidden sm:inline">Scroll down to explore collection</span>
+            <span className="sm:hidden">{page.text("hero", "scrollMobile")}</span>
+            <span className="hidden sm:inline">{page.text("hero", "scrollDesktop")}</span>
             <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-current stroke-2 fill-none" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
             </svg>
@@ -1557,7 +1581,7 @@ export default function HeroScrollExperience() {
               <div className="flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-black/60 border border-white/20 backdrop-blur-md text-white/90 text-[11px] sm:text-xs font-heading font-medium tracking-wide shadow-sm select-none">
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0 shadow-[0_0_8px_#f59e0b]" />
                 <span className="flex items-center gap-1.5">
-                  <span className="font-bold text-amber-300">Coming Soon</span>
+                  <span className="font-bold text-amber-300">{currentItem.comingSoonDrop || "Coming Soon"}</span>
                   <span className="text-white/40">•</span>
                   <span>Swipe ⇄</span>
                 </span>
@@ -1598,8 +1622,8 @@ export default function HeroScrollExperience() {
           >
             {/* Dots for the carousel slides */}
             <div className={`flex items-center gap-1.5 md:pl-3 md:border-l ${lightPhase ? "md:border-black/15" : "md:border-white/15"}`}>
-              {ORYZO_ITEMS.map((_, i) => {
-                const isSelected = stage === "carousel" ? activeIndex === i : i === ORYZO_ITEMS.length - 1;
+              {liveItems.map((_, i) => {
+                const isSelected = stage === "carousel" ? activeIndex === i : i === liveItems.length - 1;
 
                 return (
                   <button

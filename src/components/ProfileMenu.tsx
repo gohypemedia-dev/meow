@@ -3,6 +3,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 import ProfileIcon from "@/components/ProfileIcon";
+import { useCart } from "@/context/CartContext";
+import { useProfileDrawer } from "@/context/ProfileDrawerContext";
 
 interface ProfileMenuProps {
   theme?: "frameless" | "brutalist" | "glass-dark" | "glass-light";
@@ -16,15 +18,8 @@ export default function ProfileMenu({
   className = "",
   iconClassName = "w-7 h-7 md:w-8 md:h-8",
 }: ProfileMenuProps) {
-  const rawDomain =
-    process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ||
-    process.env.SHOPIFY_STORE_DOMAIN ||
-    "wr7cuz-21.myshopify.com";
-
-  const domain = rawDomain.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  // Using direct profile endpoint with return_to parameter so Shopify opens the Profile tab
-  const loginUrl = `https://${domain}/account?return_to=%2Faccount%2Fprofile`;
-
+  const { openProfile } = useProfileDrawer();
+  const { closeCart } = useCart();
   const isFrameless = theme === "frameless";
   const isBrutalist = theme === "brutalist";
   const isGlassDark = theme === "glass-dark";
@@ -38,10 +33,15 @@ export default function ProfileMenu({
     : "bg-white/90 hover:bg-white text-brand-black rounded-full border border-black/15 shadow-[0_4px_16px_rgba(0,0,0,0.14)]";
 
   return (
-    <a
-      href={loginUrl}
-      aria-label="Shopify Customer Login"
-      title="Login to your Shopify account"
+    // Opens the profile side panel (log-in prompt when signed out).
+    <button
+      type="button"
+      onClick={() => {
+        closeCart();
+        openProfile();
+      }}
+      aria-label="Account"
+      title="Account"
       className={`relative inline-flex items-center justify-center cursor-pointer select-none group ${buttonStyle} ${className}`}
     >
       <motion.div
@@ -51,6 +51,6 @@ export default function ProfileMenu({
       >
         <ProfileIcon className={iconClassName} />
       </motion.div>
-    </a>
+    </button>
   );
 }

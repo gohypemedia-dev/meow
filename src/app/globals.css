@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 html {
   scroll-behavior: smooth;
@@ -68,6 +70,25 @@ html {
   --color-border: hsl(var(--border));
   --color-ring: hsl(var(--ring));
 
+  /* Admin dashboard (shadcn) tokens. Their values live under .admin-theme below. */
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-input: hsl(var(--input));
+  --color-destructive: hsl(var(--destructive));
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+
   --color-brand-blue: var(--brand-blue);
   --color-brand-blue-light: var(--brand-blue-light);
   --color-brand-blue-dark: var(--brand-blue-dark);
@@ -108,6 +129,69 @@ html {
 body {
   background-color: var(--brand-blue);
   color: var(--brand-black);
+}
+
+/*
+ * Admin dashboard theme. Scoped to .admin-theme (set on the dashboard wrapper and,
+ * while a dashboard page is open, on <body> so dialogs and menus portalled there
+ * match), so the storefront's own tokens above are untouched.
+ */
+.admin-theme {
+  --background: 0 0% 100%;
+  --foreground: 0 0% 7%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 7%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 7%;
+  --primary: 0 0% 7%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 20% 96%;
+  --secondary-foreground: 0 0% 7%;
+  --muted: 210 20% 96%;
+  --muted-foreground: 215 14% 45%;
+  --accent: 206 78% 94%;
+  --accent-foreground: 0 0% 7%;
+  --destructive: 353 91% 46%;
+  --border: 0 0% 91%;
+  --input: 210 14% 89%;
+  --ring: 206 63% 64%;
+  --radius: 0.625rem;
+  --chart-1: 206 63% 64%;
+  --chart-2: 0 0% 7%;
+  --chart-3: 206 78% 81%;
+  --chart-4: 215 14% 45%;
+  --chart-5: 30 80% 60%;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 0 0% 7%;
+  --sidebar-primary: 0 0% 7%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 206 78% 94%;
+  --sidebar-accent-foreground: 0 0% 7%;
+  --sidebar-border: 0 0% 91%;
+  --sidebar-ring: 206 63% 64%;
+}
+
+body.admin-theme,
+.admin-theme-root {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Hand the storefront's Fredoka heading/button rules back to Tailwind inside the dashboard. */
+.admin-theme :is(h1, h2, h3, h4, h5, h6, button) {
+  font-family: revert-layer;
+  font-weight: revert-layer;
+  letter-spacing: revert-layer;
+}
+
+@layer base {
+  .admin-theme,
+  .admin-theme * {
+    border-color: hsl(var(--border));
+    outline-color: hsl(var(--ring) / 0.5);
+  }
 }
 
 h1, h2, h3, h4, h5, h6 {

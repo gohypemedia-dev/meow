@@ -8,18 +8,20 @@ import { useCart } from "@/context/CartContext";
 import CartIcon from "@/components/CartIcon";
 import ProfileMenu from "@/components/ProfileMenu";
 import { useCleanBean, formatPrice } from "@/lib/useCleanBean";
+import { usePageContent } from "@/lib/site-content-context";
 
 export default function ProductPage() {
   const { totalItems, openCart, addToCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [addedAnimation, setAddedAnimation] = useState(false);
-  // Title, description, price and variant come live from Shopify.
+  // Name, description, price, photo and net weight: Dashboard → Products.
+  // Buttons and cart labels: Dashboard → Website content → Product page.
   const cleanBean = useCleanBean();
+  const page = usePageContent("productPage");
   const fmt = (n: number) => formatPrice(n, cleanBean.currencyCode);
   const productData = {
     title: cleanBean.name.toUpperCase(),
     description: cleanBean.description,
-    variantId: cleanBean.variantId,
   };
 
   const price = cleanBean.price;
@@ -32,20 +34,19 @@ export default function ProductPage() {
     addToCart(
       {
         productId: "clean-bean-original",
-        name: "Clean Bean Tofu Cat Litter - Original",
+        name: `${cleanBean.name} - ${page.text("cart", "scent")}`,
         flavor: {
           id: "original",
-          name: "Original Unscented",
+          name: page.text("cart", "scent"),
           color: "#A9D3F4",
           hueFilter: "hue-rotate(0deg)",
         },
         size: {
           id: "standard",
-          name: "Standard Pack",
-          volume: "6L / Single",
+          name: page.text("cart", "size"),
+          volume: page.text("cart", "volume"),
         },
         price: price,
-        variantId: productData.variantId,
         image: cleanBean.image,
         quantity: quantity,
       },
@@ -81,7 +82,7 @@ export default function ProductPage() {
             <svg className="w-3.5 h-3.5 stroke-current stroke-2 fill-none" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
-            <span>Back to Experience</span>
+            <span>{page.text("main", "backLink")}</span>
           </Link>
 
           {/* Cat Symbol Profile Menu (Frameless) */}
@@ -138,15 +139,17 @@ export default function ProductPage() {
                   <span className="text-2xl sm:text-3xl md:text-4xl font-heading font-black text-white tracking-tight">
                     {fmt(price)}
                   </span>
-                  {cleanBean.compareAtPrice && (
+                  {cleanBean.compareAtPrice && cleanBean.compareAtPrice > price && (
                     <span className="text-sm sm:text-base font-heading font-bold text-white/45 line-through">
                       {fmt(cleanBean.compareAtPrice)}
                     </span>
                   )}
                 </span>
-                <span className="mt-1 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-widest text-[#A9D3F4]">
-                  Net Wt. 2.75 kg
-                </span>
+                {cleanBean.netWeight && (
+                  <span className="mt-1 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-widest text-[#A9D3F4]">
+                    Net Wt. {cleanBean.netWeight}
+                  </span>
+                )}
               </div>
 
               {/* Quantity Counter */}
@@ -183,8 +186,8 @@ export default function ProductPage() {
               <CartIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
               <span>
                 {addedAnimation
-                  ? "Added to Cart! 🐾"
-                  : `Add to Cart • ${fmt(totalPrice)}`}
+                  ? page.text("main", "addedText")
+                  : `${page.text("main", "addButton")} • ${fmt(totalPrice)}`}
               </span>
             </button>
 
@@ -221,8 +224,8 @@ export default function ProductPage() {
 
           <div className="relative w-full h-full animate-float drop-shadow-[0_25px_60px_rgba(0,0,0,0.85)]">
             <Image
-              src="/showcase/meow/IMG_7598.PNG"
-              alt="Clean Bean Original Tofu Cat Litter"
+              src={cleanBean.image}
+              alt={cleanBean.name}
               fill
               sizes="(max-width: 1024px) 380px, 620px"
               className="object-contain"
@@ -241,7 +244,7 @@ export default function ProductPage() {
           <svg className="w-3.5 h-3.5 stroke-current stroke-2 fill-none" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          <span>Return Home</span>
+          <span>{page.text("main", "returnHome")}</span>
         </Link>
 
         <div className="flex flex-wrap items-center justify-center gap-4 text-[10px] sm:text-[11px]">

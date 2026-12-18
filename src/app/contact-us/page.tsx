@@ -3,13 +3,18 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
+import { usePageContent } from "@/lib/site-content-context";
 
 export default function ContactUsPage() {
   const [copied, setCopied] = useState<string | null>(null);
 
-  const email = "Meowganics@gmail.com";
-  const phone = "+91 98639 07908";
-  const cleanPhone = "919863907908";
+  // Everything on this page: Dashboard → Website content → Contact page.
+  const page = usePageContent("contactPage");
+  const email = page.text("email", "address").trim();
+  const phone = page.text("phone", "number").trim();
+  const cleanPhone = phone.replace(/\D/g, "");
+  const showEmail = page.show("email") && Boolean(email);
+  const showPhone = page.show("phone") && Boolean(cleanPhone);
 
   const handleCopy = (text: string, type: string) => {
     navigator.clipboard.writeText(text);
@@ -25,15 +30,16 @@ export default function ContactUsPage() {
       {/* Main Content */}
       <main className="relative z-10 max-w-3xl mx-auto w-full px-4 sm:px-6 py-12 sm:py-16 flex-1">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-heading font-black tracking-tight mb-3">
-          Contact Us
+          {page.text("intro", "heading")}
         </h1>
         <p className="text-sm sm:text-base text-white/70 leading-relaxed mb-8">
-          Have questions about Clean Bean Tofu Cat Litter, your order, or subscriptions? Reach out to us directly through email, phone, or WhatsApp.
+          {page.text("intro", "text")}
         </p>
 
         {/* Contact Methods */}
         <div className="space-y-4 mb-8">
           {/* Email */}
+          {showEmail && (
           <div className="bg-white/5 border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="block text-xs font-mono uppercase text-white/50 mb-1">
@@ -46,7 +52,7 @@ export default function ContactUsPage() {
                 {email}
               </a>
               <p className="text-xs text-white/50 mt-1">
-                We typically respond within a few hours.
+                {page.text("email", "note")}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -64,21 +70,23 @@ export default function ContactUsPage() {
               </button>
             </div>
           </div>
+          )}
 
           {/* Phone & WhatsApp */}
+          {showPhone && (
           <div className="bg-white/5 border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="block text-xs font-mono uppercase text-white/50 mb-1">
                 Phone & WhatsApp
               </span>
               <a
-                href={`tel:${phone}`}
+                href={`tel:+${cleanPhone}`}
                 className="text-lg sm:text-xl font-heading font-bold text-white hover:text-[#A9D3F4] transition-colors"
               >
                 {phone}
               </a>
               <p className="text-xs text-white/50 mt-1">
-                Call us or chat with our team on WhatsApp.
+                {page.text("phone", "note")}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -91,7 +99,7 @@ export default function ContactUsPage() {
                 WhatsApp
               </a>
               <a
-                href={`tel:${phone}`}
+                href={`tel:+${cleanPhone}`}
                 className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white font-heading font-medium border border-white/10 transition-all"
               >
                 Call
@@ -104,20 +112,25 @@ export default function ContactUsPage() {
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {/* Operating Hours / Note */}
+        {page.show("hours") && (
         <div className="bg-white/5 border border-white/10 rounded-2xl p-5 sm:p-6 text-sm text-white/70 space-y-2">
           <h2 className="text-sm font-heading font-bold text-white uppercase tracking-wider">
-            Customer Support Hours
+            {page.text("hours", "heading")}
           </h2>
           <p className="text-xs sm:text-sm">
-            Monday through Saturday: 9:00 AM – 7:00 PM IST
+            {page.text("hours", "hours")}
           </p>
+          {page.text("hours", "note") && (
           <p className="text-xs text-white/50 pt-2 border-t border-white/10">
-            For returns or refunds, please reach out via email with your order number.
+            {page.text("hours", "note")}
           </p>
+          )}
         </div>
+        )}
       </main>
 
       {/* Footer Navigation */}
@@ -131,7 +144,7 @@ export default function ContactUsPage() {
           <span>•</span>
           <Link href="/contact-us" className="text-white font-medium">Contact Us</Link>
         </div>
-        <p>© {new Date().getFullYear()} MeowGanics. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} Meowganics. All rights reserved.</p>
       </footer>
     </div>
   );

@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/context/CartContext";
-import { useCleanBean, formatPrice } from "@/lib/useCleanBean";
-import { extractCouponsFromTags, AvailableCoupon } from "@/lib/coupons";
+import { useCleanBean, useStorefrontCoupons, formatPrice } from "@/lib/useCleanBean";
+import { couponDiscount, type AvailableCoupon } from "@/lib/coupons";
+import { usePageContent } from "@/lib/site-content-context";
 
 export default function CartDrawer() {
   const {
@@ -15,7 +16,11 @@ export default function CartDrawer() {
     addToCart,
     clearCart,
   } = useCart();
+  // Product: Dashboard → Products. Coupons: Dashboard → Discounts (active codes).
+  // Labels: Dashboard → Website content → Cart.
   const cleanBean = useCleanBean();
+  const availableCoupons = useStorefrontCoupons();
+  const page = usePageContent("cartDrawer");
   const fmt = (n: number) => formatPrice(n, cleanBean.currencyCode);
 
   const [quantity, setQuantity] = useState<number>(1);
@@ -25,19 +30,9 @@ export default function CartDrawer() {
   const [couponInput, setCouponInput] = useState("");
   const [couponMessage, setCouponMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
-  // Extract coupons dynamically from Shopify product tags
-  const availableCoupons = useMemo(() => {
-    return extractCouponsFromTags(cleanBean.tags);
-  }, [cleanBean.tags]);
-
-  // Featured coupon to display on the main card (first coupon, e.g. GETOFF40ON499)
-  const featuredCoupon = availableCoupons[0] || {
-    code: "GETOFF40ON499",
-    title: "Save ₹40 with 'GETOFF40ON499'",
-    description: "Get ₹40 off on orders of ₹499 and above",
-    discountAmount: 40,
-    minOrder: 499,
-  };
+  // Featured coupon on the main card: the newest active code.
+  const featuredCoupon: AvailableCoupon | undefined = availableCoupons[0];
+  const showCoupons = page.show("coupons") && Boolean(featuredCoupon);
 
   // Sync state with CartContext on open / cart changes
   useEffect(() => {
@@ -57,9 +52,8 @@ export default function CartDrawer() {
       {
         productId: "clean-bean-original",
         name: cleanBean.name,
-        size: { id: "standard", name: "7L Extra Free Pack", volume: "7L" },
+        size: { id: "standard", name: page.text("product", "size"), volume: page.text("product", "volume") },
         price: cleanBean.price,
-        variantId: cleanBean.variantId,
         image: cleanBean.image,
         quantity: nextQty,
         isSubscription: false,
@@ -69,7 +63,7 @@ export default function CartDrawer() {
   };
 
   const handleApplyCoupon = (coupon: AvailableCoupon) => {
-    // Also copy code to clipboard so user has it for Shopify checkout
+    // Also copy code to clipboard so user has it for checkout
     if (typeof navigator !== "undefined" && navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(coupon.code).catch(() => {});
     }
@@ -77,7 +71,7 @@ export default function CartDrawer() {
     const subtotal = cleanBean.price * quantity;
     if (coupon.minOrder && subtotal < coupon.minOrder) {
       setCouponMessage({
-        text: `Add ₹${coupon.minOrder - subtotal} more to apply '${coupon.code}'`,
+        text: `Add ${fmt(coupon.minOrder - subtotal)} more to apply '${coupon.code}'`,
         isError: true,
       });
       return;
@@ -105,55 +99,18 @@ export default function CartDrawer() {
       return;
     }
 
-    // Allow custom coupon code to be passed through to Shopify checkout
-    const customCoupon: AvailableCoupon = {
-      code: trimmed,
-      title: `Coupon '${trimmed}'`,
-      discountAmount: 40,
-    };
-    handleApplyCoupon(customCoupon);
-    setCouponInput("");
+    setCouponMessage({ text: `'${trimmed}' isn't a valid coupon code`, isError: true });
   };
 
+  // TODO: send the order to the custom backend once checkout is built.
   const handleCheckout = async () => {
-    try {
-      setIsCheckingOut(true);
-      const itemsPayload = [
-        {
-          productId: "clean-bean-original",
-          name: cleanBean.name,
-          quantity: quantity,
-          isSubscription: false,
-          size: { id: "standard", name: "7L Extra Free Pack" },
-          variantId: cleanBean.variantId,
-        },
-      ];
-
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: itemsPayload,
-          discountCode: appliedCoupon ? appliedCoupon.code : undefined,
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok && data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-      alert(data.error || "Checkout is unavailable right now. Please try again.");
-    } catch (e) {
-      console.error(e);
-      alert("Checkout connection error. Please try again.");
-    } finally {
-      setIsCheckingOut(false);
-    }
+    setIsCheckingOut(true);
+    alert(page.text("checkout", "comingSoon"));
+    setIsCheckingOut(false);
   };
 
   const subtotal = cleanBean.price * quantity;
-  const discount = appliedCoupon ? appliedCoupon.discountAmount || 0 : 0;
+  const discount = appliedCoupon ? couponDiscount(appliedCoupon, subtotal) : 0;
   const finalPrice = Math.max(0, subtotal - discount);
   const totalFormatted = fmt(finalPrice);
   const subtotalFormatted = fmt(subtotal);
@@ -201,7 +158,7 @@ export default function CartDrawer() {
                 {/* 1. Full-bleed Hero Image */}
                 <div className="relative w-full flex-1 min-h-36 min-[460px]:flex-none min-[460px]:aspect-[4/4.2]">
                   <Image
-                    src="/showcase/meow/IMG_7598.PNG"
+                    src={cleanBean.image}
                     alt={cleanBean.name}
                     fill
                     className="object-cover object-center"
@@ -216,11 +173,11 @@ export default function CartDrawer() {
                   <div className="absolute left-5 right-5 bottom-6 sm:bottom-8">
                     <div className="inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full bg-black/35 backdrop-blur-md border border-white/30 text-white text-[11px] font-semibold mb-2">
                       <span>🌱</span>
-                      <span>100% Organic Tofu</span>
+                      <span>{page.text("product", "badge")}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-heading text-[24px] min-[380px]:text-[28px] leading-none font-bold text-white tracking-tight drop-shadow-md">
-                        Clean Bean
+                        {page.text("product", "title")}
                       </h3>
                       <span className="w-[18px] h-[18px] rounded-full bg-white text-black flex items-center justify-center shadow">
                         <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
@@ -273,12 +230,13 @@ export default function CartDrawer() {
                   </div>
 
                   {/* Coupon Card (Exact Design from User Artwork Image 2) */}
+                  {showCoupons && featuredCoupon && (
                   <div className="w-full rounded-[18px] bg-white border border-black/12 p-3 sm:p-3.5 shadow-xs mb-3 transition-all hover:border-black/20">
                     <div className="flex items-center justify-between gap-2.5">
                       <div className="min-w-0 flex-1 pr-1">
                         <div className="text-[12px] sm:text-[13px] font-bold text-black tracking-tight leading-snug break-words">
                           {appliedCoupon
-                            ? `Save ₹${appliedCoupon.discountAmount} with '${appliedCoupon.code}'`
+                            ? `Save ${fmt(discount)} with '${appliedCoupon.code}'`
                             : featuredCoupon.title}
                         </div>
                         <button
@@ -318,10 +276,11 @@ export default function CartDrawer() {
                     {appliedCoupon && (
                       <div className="mt-2 pt-2 border-t border-black/[0.06] flex items-center justify-between text-[11px] font-semibold text-emerald-700">
                         <span>Discount applied</span>
-                        <span>-₹{appliedCoupon.discountAmount}</span>
+                        <span>-{fmt(discount)}</span>
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* Feedback Message */}
                   {couponMessage && (
@@ -361,7 +320,7 @@ export default function CartDrawer() {
                           Processing...
                         </span>
                       ) : (
-                        `Checkout • ${totalFormatted}`
+                        `${page.text("checkout", "button")} • ${totalFormatted}`
                       )}
                     </button>
                   </div>
@@ -384,7 +343,7 @@ export default function CartDrawer() {
                             %
                           </span>
                           <h4 className="font-heading font-bold text-base text-black">
-                            Coupons & Offers
+                            {page.text("coupons", "heading")}
                           </h4>
                         </div>
                         <button
@@ -400,7 +359,7 @@ export default function CartDrawer() {
                         <div className="flex items-center gap-2 bg-black/[0.04] border border-black/10 rounded-xl p-1 focus-within:border-black/40 transition-colors">
                           <input
                             type="text"
-                            placeholder="Enter coupon code"
+                            placeholder={page.text("coupons", "placeholder")}
                             value={couponInput}
                             onChange={(e) => setCouponInput(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && handleApplyCustomCode()}
@@ -419,7 +378,7 @@ export default function CartDrawer() {
                       {/* Available Coupons List */}
                       <div className="flex-1 overflow-y-auto space-y-2.5 pr-0.5">
                         <p className="text-[11px] font-semibold text-black/50 uppercase tracking-wider mb-1">
-                          Available Coupons from Shopify
+                          Available Coupons
                         </p>
                         {availableCoupons.map((coupon) => {
                           const isApplied = appliedCoupon?.code === coupon.code;

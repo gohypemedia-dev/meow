@@ -4,6 +4,12 @@ import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import { CartProvider } from "@/context/CartContext";
 import CartDrawer from "@/components/CartDrawer";
+import ProfileDrawer from "@/components/account/ProfileDrawer";
+import { ProfileDrawerProvider } from "@/context/ProfileDrawerContext";
+import { SiteContentProvider } from "@/lib/site-content-context";
+import { StorefrontProvider } from "@/lib/useCleanBean";
+import { getSiteContent } from "@/lib/server/dal/site-content";
+import { getStorefrontData } from "@/lib/server/dal/storefront";
 
 const fredoka = Fredoka({
   variable: "--font-fredoka",
@@ -16,7 +22,7 @@ const nunitoSans = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Meow Ganics | 100% Organic Flushable Tofu Cat Litter",
+  title: "Meowganics | 100% Organic Flushable Tofu Cat Litter",
   description: "Pure nature for your feline friend. 99% dust-free, instant clumping, flushable organic tofu cat litter.",
   icons: {
     icon: [
@@ -31,11 +37,21 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+/**
+ * Storefront pages are prerendered with the product, coupons and website
+ * content from the database. Saving in the dashboard revalidates them right
+ * away; this is only a safety net for changes made elsewhere (stock, orders).
+ */
+export const revalidate = 600;
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Both are cached across requests (tag "storefront"), so most renders skip the database.
+  const [{ product, coupons }, content] = await Promise.all([getStorefrontData(), getSiteContent()]);
+
   return (
     <html
       lang="en"
@@ -43,12 +59,19 @@ export default function RootLayout({
       className={`${fredoka.variable} ${nunitoSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-[#FEF8EA] text-brand-black">
-        <CartProvider>
-          <SmoothScroll>
-            {children}
-          </SmoothScroll>
-          <CartDrawer />
-        </CartProvider>
+        <SiteContentProvider content={content}>
+          <StorefrontProvider product={product} coupons={coupons}>
+            <CartProvider>
+              <ProfileDrawerProvider>
+                <SmoothScroll>
+                  {children}
+                </SmoothScroll>
+                <CartDrawer />
+                <ProfileDrawer />
+              </ProfileDrawerProvider>
+            </CartProvider>
+          </StorefrontProvider>
+        </SiteContentProvider>
       </body>
     </html>
   );

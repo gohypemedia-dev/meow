@@ -3,6 +3,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { useCart } from "@/context/CartContext";
+import { usePageContent } from "@/lib/site-content-context";
+import { formatPrice, useCleanBean } from "@/lib/useCleanBean";
 
 interface HeroOfferBannerProps {
   onAction?: () => void;
@@ -11,6 +13,22 @@ interface HeroOfferBannerProps {
 
 export default function HeroOfferBanner({ onAction, className = "" }: HeroOfferBannerProps) {
   const { addToCart, openCart } = useCart();
+  // Copy and prices: Dashboard → Website content → Offer banner.
+  const page = usePageContent("offerBanner");
+  const cleanBean = useCleanBean();
+  const price = page.number("banner", "price");
+  const compareAt = page.number("banner", "compareAt");
+  const saving = Math.max(0, compareAt - price);
+  const rupees = (n: number) => formatPrice(n, cleanBean.currencyCode);
+  const eyebrow = page.text("banner", "eyebrow");
+  const headline = page.text("banner", "headline");
+
+  const priceLabel = `${rupees(price)}/-`;
+  // Squeeze text that would overflow the fixed-size card (longer prices or headlines).
+  const fit = (value: string, maxChars: number, width: number) =>
+    value.length > maxChars ? { textLength: width, lengthAdjust: "spacingAndGlyphs" as const } : {};
+
+  if (!page.show("banner")) return null;
 
   const handleBannerClick = () => {
     if (onAction) {
@@ -19,11 +37,11 @@ export default function HeroOfferBanner({ onAction, className = "" }: HeroOfferB
       addToCart(
         {
           productId: "clean-bean-2-pack-offer",
-          name: "Clean Bean Tofu Cat Litter (Buy 2 Bundle)",
-          price: 999,
-          originalPrice: 1720,
-          size: { id: "bundle-2", name: "2 × (6+1)L Extra Free Packs", volume: "14L" },
-          image: "/showcase/meow/IMG_7598.PNG",
+          name: page.text("cart", "name"),
+          price,
+          originalPrice: compareAt > price ? compareAt : undefined,
+          size: { id: "bundle-2", name: page.text("cart", "size"), volume: page.text("cart", "volume") },
+          image: page.text("cart", "image") || cleanBean.image,
           quantity: 1,
         },
         true
@@ -44,7 +62,7 @@ export default function HeroOfferBanner({ onAction, className = "" }: HeroOfferB
         viewBox="0 0 547 371"
         className="block w-full h-auto"
         role="img"
-        aria-label="Limited Offer: Buy 2 At ₹999/- Save ₹721"
+        aria-label={`${eyebrow}: ${headline} ${rupees(price)}${saving > 0 ? ` Save ${rupees(saving)}` : ""}`}
         style={{ fontFamily: "var(--font-fredoka), 'Nunito Sans', sans-serif" }}
       >
         {/* Squircle card (superellipse, n=3.6): continuous curve with big soft corners and no straight
@@ -57,8 +75,8 @@ export default function HeroOfferBanner({ onAction, className = "" }: HeroOfferB
           strokeLinejoin="round"
         />
 
-        <text x="273.5" y="62" textAnchor="middle" fontSize="24" fontWeight="600" letterSpacing="6" fill="#161616">
-          LIMITED OFFER
+        <text x="273.5" y="62" textAnchor="middle" fontSize="24" fontWeight="600" letterSpacing="6" fill="#161616" {...fit(eyebrow, 22, 440)}>
+          {eyebrow}
         </text>
 
         {/* Chunky headline: a matching stroke thickens the letters */}
@@ -70,11 +88,12 @@ export default function HeroOfferBanner({ onAction, className = "" }: HeroOfferB
           fontWeight="700"
           letterSpacing="1"
           fill="#161616"
+          {...fit(headline, 9, 470)}
           stroke="#161616"
           strokeWidth="2.5"
           strokeLinejoin="round"
         >
-          BUY 2 AT
+          {headline}
         </text>
         {/* Hand-drawn underline */}
         <path d="M196 148 Q262 138 330 145" fill="none" stroke="#E6175C" strokeWidth="6" strokeLinecap="round" />
@@ -91,27 +110,31 @@ export default function HeroOfferBanner({ onAction, className = "" }: HeroOfferB
 
         {/* Big price pill */}
         <rect x="80" y="160" width="387" height="92" rx="46" fill="#E6175C" />
-        <text x="273.5" y="235" textAnchor="middle" fontSize="84" fontWeight="700" fill="#FFFFFF">
-          ₹999/-
+        <text x="273.5" y="235" textAnchor="middle" fontSize="84" fontWeight="700" fill="#FFFFFF" {...fit(priceLabel, 6, 350)}>
+          {priceLabel}
         </text>
 
         {/* Savings highlighter swash */}
+        {saving > 0 && (
+        <>
         <path
           d="M160 266 C220 261 330 261 388 265 L384 280 L390 296 C330 300 220 300 158 297 L164 281 Z"
           fill="#F8B8CC"
         />
         <text x="273.5" y="291" textAnchor="middle" fontSize="28" fontWeight="700" letterSpacing="1" fill="#161616">
-          SAVE ₹721
+          SAVE {rupees(saving)}
         </text>
+        </>
+        )}
 
         {/* Thin divider above the footer row */}
         <line x1="60" y1="310" x2="487" y2="310" stroke="#161616" strokeOpacity="0.4" strokeWidth="1.5" />
 
         {/* Footer row */}
         <g fontSize="14" fontWeight="600" letterSpacing="2" fill="#161616" textAnchor="middle">
-          <text x="103" y="334">2 PACKS</text>
-          <text x="250" y="334">GREAT VALUE</text>
-          <text x="420" y="334">HASSLE FREE</text>
+          <text x="103" y="334">{page.text("banner", "footer1")}</text>
+          <text x="250" y="334">{page.text("banner", "footer2")}</text>
+          <text x="420" y="334">{page.text("banner", "footer3")}</text>
         </g>
         <g stroke="#161616" strokeWidth="2" strokeLinecap="round">
           <line x1="165" y1="320" x2="165" y2="338" />

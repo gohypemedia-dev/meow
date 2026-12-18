@@ -11,7 +11,7 @@ interface HeroOfferCardProps {
 
 export default function HeroOfferCard({ onSubscribe }: HeroOfferCardProps) {
   const { addToCart } = useCart();
-  // MRP and subscription price come live from Shopify (compare-at / variant price, selling plan).
+  // MRP and subscription price come from lib/useCleanBean.
   const cleanBean = useCleanBean();
   const mrp = cleanBean.compareAtPrice ?? cleanBean.price;
   const fmt = (n: number) => formatPrice(n, cleanBean.currencyCode);
@@ -26,7 +26,6 @@ export default function HeroOfferCard({ onSubscribe }: HeroOfferCardProps) {
           name: "Clean Bean Tofu Litter - Annual Plan",
           price: cleanBean.subscribePrice,
           originalPrice: mrp,
-          variantId: cleanBean.variantId,
           size: { id: "7l", name: "(6+1)L", volume: "7L" },
           image: "/product-bag.png",
           quantity: 1,
