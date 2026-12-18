@@ -20,19 +20,19 @@ export type TrackedOrder = {
 const STATUS_COPY: Record<TrackedOrder["status"], { label: string; detail: string }> = {
   PENDING: {
     label: "Order received",
-    detail: "We have your order and are confirming payment.",
+    detail: "We have your order and will confirm it shortly.",
   },
   CONFIRMED: {
     label: "Being prepared",
-    detail: "Payment confirmed. Your pieces are being packed in our studio.",
+    detail: "Confirmed! Your Clean Bean is being packed and will ship soon.",
   },
   FULFILLED: {
     label: "Shipped",
-    detail: "Your order is on its way. Delivery usually takes 2 to 4 business days.",
+    detail: "Your order is on its way. Delivery usually takes 2 to 5 business days.",
   },
   CANCELLED: {
     label: "Cancelled",
-    detail: "This order was cancelled. Any payment will be refunded to the original method.",
+    detail: "This order was cancelled. Any online payment will be refunded to the original method.",
   },
 }
 
@@ -85,4 +85,33 @@ export async function findOrderForTracking(lookup: TrackOrderLookup): Promise<Tr
     shippingMethod: order.shippingMethod,
     city: typeof address?.city === "string" ? address.city : null,
   }
+}
+
+export type RecentOrder = {
+  reference: string
+  number: number
+  status: TrackedOrder["status"]
+  statusLabel: string
+  placedAt: string
+  total: number
+  itemCount: number
+}
+
+/** A signed-in customer's latest orders (placed signed in, or as a guest with the same email). */
+export async function listRecentOrders(user: { id: string; email: string }, take = 5): Promise<RecentOrder[]> {
+  const orders = await getPrisma().order.findMany({
+    where: { OR: [{ userId: user.id }, { email: { equals: user.email, mode: "insensitive" } }] },
+    orderBy: { createdAt: "desc" },
+    take,
+    select: { number: true, status: true, total: true, createdAt: true, items: { select: { quantity: true } } },
+  })
+  return orders.map((order) => ({
+    reference: `MG-${String(order.number).padStart(5, "0")}`,
+    number: order.number,
+    status: order.status,
+    statusLabel: STATUS_COPY[order.status].label,
+    placedAt: order.createdAt.toISOString(),
+    total: Number(order.total),
+    itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
+  }))
 }

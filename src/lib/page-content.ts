@@ -257,8 +257,8 @@ export const PAGE_DEFS = {
         text("button", "Button", "Check order status"),
       ] },
       { id: "signIn", label: "“Have an account” panel", hideable: true, fields: [
-        text("heading", "Heading", "Have an account"),
-        text("text", "Text", "Sign in below to view your order history"),
+        text("heading", "Heading", "Have an account?"),
+        text("text", "Text", "Log in to see all your orders and their status in one place."),
       ] },
     ],
   },
