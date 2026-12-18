@@ -120,7 +120,7 @@ export default function AnimatedProductBag({ staticHero = false }: { staticHero?
         volume: "6 Liters",
       },
       price: flavorItem.priceNum,
-      image: "/product-bag.png",
+      image: "/product-bag.webp",
       quantity: 1,
     }, true);
   };
@@ -150,7 +150,7 @@ export default function AnimatedProductBag({ staticHero = false }: { staticHero?
             title="View Product Details"
           >
             <Image
-              src="/product-bag.png"
+              src="/product-bag.webp"
               alt="Clean Bean Product Bag"
               fill
               sizes="(max-width: 768px) 380px, 440px"

@@ -21,12 +21,12 @@ export async function submitContactAction(formData: FormData) {
   })
 
   if (!result.success) {
-    redirect("/contact?status=invalid")
+    redirect("/contact-us?status=invalid")
   }
 
   // Honeypot filled in: silently pretend success.
   if (result.data.website) {
-    redirect("/contact?status=sent")
+    redirect("/contact-us?status=sent")
   }
 
   let messageId: string
@@ -43,10 +43,10 @@ export async function submitContactAction(formData: FormData) {
     messageId = created.id
   } catch (error) {
     console.error("[contact] could not store message", error)
-    redirect("/contact?status=error")
+    redirect("/contact-us?status=error")
   }
 
   after(() => notifyContactMessage(messageId))
 
-  redirect("/contact?status=sent")
+  redirect("/contact-us?status=sent")
 }

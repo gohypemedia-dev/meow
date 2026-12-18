@@ -188,11 +188,11 @@ export function SignUpPanel() {
         {page.show("terms") ? (
           <p className="mt-4 text-left text-[12px] uppercase leading-[1.5] tracking-normal text-black/60">
             {page.text("terms", "text")}{" "}
-            <Link href="/terms" className="font-normal underline underline-offset-4 text-black hover:opacity-70 transition-opacity">
+            <Link href="/terms-and-conditions" className="font-normal underline underline-offset-4 text-black hover:opacity-70 transition-opacity">
               Terms &amp; Conditions
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="font-normal underline underline-offset-4 text-black hover:opacity-70 transition-opacity">
+            <Link href="/privacy-policy" className="font-normal underline underline-offset-4 text-black hover:opacity-70 transition-opacity">
               Privacy Policy
             </Link>
             . {page.text("terms", "after")}

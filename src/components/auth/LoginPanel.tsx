@@ -179,11 +179,11 @@ export function LoginPanel({ next = "/#product" }: { next?: string }) {
       {page.show("terms") ? (
         <p className="mt-6 text-center text-[12px] leading-[1.5] text-black/50">
           {page.text("terms", "text")}{" "}
-          <Link href="/terms" className={linkClass}>
+          <Link href="/terms-and-conditions" className={linkClass}>
             Terms
           </Link>{" "}
           and{" "}
-          <Link href="/privacy" className={linkClass}>
+          <Link href="/privacy-policy" className={linkClass}>
             Privacy Policy
           </Link>
           .

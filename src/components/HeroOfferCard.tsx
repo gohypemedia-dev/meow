@@ -27,7 +27,7 @@ export default function HeroOfferCard({ onSubscribe }: HeroOfferCardProps) {
           price: cleanBean.subscribePrice,
           originalPrice: mrp,
           size: { id: "7l", name: "(6+1)L", volume: "7L" },
-          image: "/product-bag.png",
+          image: "/product-bag.webp",
           quantity: 1,
           isSubscription: true,
           subscriptionInterval: "1 Pack Every Month (12 Months)",

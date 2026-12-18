@@ -8,6 +8,7 @@ import { calculateGst } from "@/lib/server/dal/taxes"
 import { getPrisma } from "@/lib/server/db"
 import { clearUserCart, resolveCartLines } from "@/lib/server/services/cart"
 import type { CheckoutInput } from "@/lib/validations/checkout"
+import { markStorefrontStale } from "@/lib/server/storefront-cache"
 
 export class CheckoutError extends Error {
   constructor(message: string) {
@@ -438,6 +439,8 @@ export async function placeStorefrontOrder(
 
     return order
   })
+  // Stock was reserved: refresh the storefront's in-stock flag in the background.
+  markStorefrontStale()
 
   if (input.analyticsSessionId) {
     await markRecordingConverted(input.analyticsSessionId, placed.id)

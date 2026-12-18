@@ -884,7 +884,7 @@ export function CheckoutPage() {
               View Order in Account
             </Link>
             <Link
-              href="/collections"
+              href="/#product"
               className="inline-flex h-12 w-full items-center justify-center border border-black px-8 text-[14px] uppercase tracking-[0.04em] text-black transition-colors hover:bg-black hover:text-white sm:w-auto"
             >
               Continue Shopping
@@ -948,7 +948,7 @@ export function CheckoutPage() {
 
             {/* Shopping Bag Icon with Count Badge */}
             <Link
-              href="/cart"
+              href="/#product"
               className="relative flex items-center p-1 text-black transition-opacity hover:opacity-70"
               aria-label="View Shopping Bag"
             >
@@ -1007,11 +1007,11 @@ export function CheckoutPage() {
                     <span className="text-[12px] leading-[1.5] text-black/60">
                       {page.text("contact", "newsletter")}
                       via email or other channels. See{" "}
-                      <Link href="/privacy" className="underline hover:text-black">
+                      <Link href="/privacy-policy" className="underline hover:text-black">
                         Privacy Policy
                       </Link>
                       , which includes our Notice of Financial Incentive and the{" "}
-                      <Link href="/terms" className="underline hover:text-black">
+                      <Link href="/terms-and-conditions" className="underline hover:text-black">
                         Terms and Conditions
                       </Link>
                       , for more information.
@@ -1175,7 +1175,7 @@ export function CheckoutPage() {
             <div className="border-t border-black/15 pt-8 space-y-3 text-[12px] uppercase tracking-[0.04em] text-black/55">
               <p>
                 {page.text("footerLinks", "returns")} ·{" "}
-                <Link href="/returns-policy" className="underline hover:text-black">
+                <Link href="/return-and-refund-policy" className="underline hover:text-black">
                   Return Policy
                 </Link>
               </p>
@@ -1185,17 +1185,17 @@ export function CheckoutPage() {
                   Email us
                 </a>{" "}
                 or{" "}
-                <Link href="/contact" className="underline hover:text-black">
+                <Link href="/contact-us" className="underline hover:text-black">
                   Contact Us
                 </Link>
               </p>
               <p className="text-[11px] normal-case text-black/50">
                 By submitting my information I agree to the{" "}
-                <Link href="/terms" className="underline hover:text-black">
+                <Link href="/terms-and-conditions" className="underline hover:text-black">
                   Terms and Conditions
                 </Link>{" "}
                 and{" "}
-                <Link href="/privacy" className="underline hover:text-black">
+                <Link href="/privacy-policy" className="underline hover:text-black">
                   Privacy Policy
                 </Link>
                 .

@@ -155,7 +155,7 @@ export default async function TrackOrderPage({
           </form>
 
           <Link
-            href="/privacy"
+            href="/privacy-policy"
             className="mt-7 inline-block text-[13px] font-normal text-black/60 underline underline-offset-4 transition-colors hover:text-black"
           >
             Privacy Policy
@@ -220,15 +220,15 @@ export default async function TrackOrderPage({
 
           <p className="mx-auto mt-3 max-w-[31rem] text-center text-[12px] font-normal leading-[1.6] text-black/60 sm:text-[13px]">
             By submitting my information I agree to the Meowganics{" "}
-            <Link href="/terms" className="underline underline-offset-2 hover:text-black">
+            <Link href="/terms-and-conditions" className="underline underline-offset-2 hover:text-black">
               Terms
             </Link>
             ,{" "}
-            <Link href="/privacy" className="underline underline-offset-2 hover:text-black">
+            <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-black">
               Privacy Policy
             </Link>
             , and{" "}
-            <Link href="/terms" className="underline underline-offset-2 hover:text-black">
+            <Link href="/terms-and-conditions" className="underline underline-offset-2 hover:text-black">
               Terms and Conditions.
             </Link>
           </p>

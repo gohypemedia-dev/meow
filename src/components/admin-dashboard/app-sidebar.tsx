@@ -22,8 +22,8 @@ import {
   ChartNoAxesCombinedIcon,
   PackageIcon,
   UsersRoundIcon,
-  ReceiptTextIcon,
-  ShieldCheckIcon,
+  // ReceiptTextIcon, (Taxes & GST tab, hidden)
+  // ShieldCheckIcon, (Staff & permissions tab, hidden)
   LayoutTemplateIcon,
 } from "lucide-react"
 
@@ -100,16 +100,17 @@ const navMain: NavItem[] = [
       },
     ],
   },
-  {
-    title: "Taxes & GST",
-    url: "/dashboard/taxes",
-    icon: <ReceiptTextIcon />,
-  },
-  {
-    title: "Staff & permissions",
-    url: "/dashboard/settings/staff",
-    icon: <ShieldCheckIcon />,
-  },
+  // Hidden for now. The pages still exist at these URLs; uncomment to show them again.
+  // {
+  //   title: "Taxes & GST",
+  //   url: "/dashboard/taxes",
+  //   icon: <ReceiptTextIcon />,
+  // },
+  // {
+  //   title: "Staff & permissions",
+  //   url: "/dashboard/settings/staff",
+  //   icon: <ShieldCheckIcon />,
+  // },
 ]
 
 /**

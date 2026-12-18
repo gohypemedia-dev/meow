@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { preferOptimizedImage } from "@/lib/optimized-images"
 
 /**
  * Editable storefront pages. Each page is a list of sections; each section
@@ -34,7 +35,7 @@ const text = (id: string, label: string, value: string, hint?: string): FieldDef
 const area = (id: string, label: string, value: string, hint?: string): FieldDef => ({ id, label, kind: "textarea", default: value, hint })
 const image = (id: string, label: string, value: string, hint?: string): FieldDef => ({ id, label, kind: "image", default: value, hint })
 
-const PRODUCT_IMAGE = "/showcase/meow/IMG_7598.PNG"
+const PRODUCT_IMAGE = "/showcase/meow/IMG_7598.webp"
 
 export const PAGE_DEFS = {
   homePage: {
@@ -45,7 +46,7 @@ export const PAGE_DEFS = {
         text("shopButton", "Shop button", "Shop Litter"),
       ] },
       { id: "hero", label: "Hero product bag", hint: "The bag next to the cat on the first screen.", hideable: false, fields: [
-        image("bag", "Bag image", "/product-bag.png", "Transparent PNG, 1086 × 1448 px, so it lines up with the cat artwork."),
+        image("bag", "Bag image", "/product-bag.webp", "Transparent PNG, 1086 × 1448 px, so it lines up with the cat artwork."),
         text("bagAlt", "Image description (alt text)", "Clean Bean Product Bag"),
         text("scrollMobile", "Scroll hint (phones)", "Scroll to explore"),
         text("scrollDesktop", "Scroll hint (tablets and laptops)", "Scroll down to explore collection"),
@@ -58,7 +59,7 @@ export const PAGE_DEFS = {
         text("addedText", "Text after adding", "Added! 🐾"),
       ] },
       { id: "slide2", label: "Carousel slide 2: Coming soon", hint: "Switch off to show only the Clean Bean slide.", hideable: true, fields: [
-        image("image", "Slide photo", "/showcase/meow/IMG_7614.PNG", "Portrait, about 1200 × 1500 px."),
+        image("image", "Slide photo", "/showcase/meow/IMG_7614.webp", "Portrait, about 1200 × 1500 px."),
         text("label", "Slide name", "Cat Insurance Poster", "Used as the photo's alt text."),
         text("badge", "Badge", "Coming Soon"),
       ] },
@@ -307,7 +308,7 @@ export function resolvePage(key: PageKey, stored: StoredPageContent | undefined)
       if (value === undefined) return f?.default ?? ""
       // An image field cleared or mistyped falls back to the default image.
       if (f?.kind === "image" && !isImagePath(value.trim())) return f.default
-      return value
+      return f?.kind === "image" ? preferOptimizedImage(value.trim()) : value
     },
     lines(sectionId: string, fieldId: string) {
       return this.text(sectionId, fieldId).split("\n").map((l) => l.trim()).filter(Boolean)

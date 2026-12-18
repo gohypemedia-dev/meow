@@ -5,8 +5,16 @@ import { assertPermission } from "@/lib/server/dal/auth"
 import { calculateGst } from "@/lib/server/dal/taxes"
 import { getPrisma } from "@/lib/server/db"
 import type { OrderCreateInput } from "@/lib/validations/order"
+import { markStorefrontStale } from "@/lib/server/storefront-cache"
 
+/** Stock changes, so the storefront's in-stock flag is refreshed afterwards. */
 export async function createOrder(input: OrderCreateInput) {
+  const result = await createOrderInTransaction(input)
+  markStorefrontStale()
+  return result
+}
+
+async function createOrderInTransaction(input: OrderCreateInput) {
   await assertPermission("orders.manage")
   const prisma = getPrisma()
 
@@ -142,7 +150,14 @@ export async function markOrdersPaid(orderIds: string[]) {
   return { count: updated.count, orderIds: orders.map((order) => order.id), customerIds: orders.flatMap((order) => order.userId ? [order.userId] : []) }
 }
 
+/** Stock changes, so the storefront's in-stock flag is refreshed afterwards. */
 export async function fulfillOrders(orderIds: string[]) {
+  const result = await fulfillOrdersInTransaction(orderIds)
+  markStorefrontStale()
+  return result
+}
+
+async function fulfillOrdersInTransaction(orderIds: string[]) {
   await assertPermission("orders.manage")
   const prisma = getPrisma()
 
@@ -192,7 +207,14 @@ export async function fulfillOrders(orderIds: string[]) {
   })
 }
 
+/** Stock changes, so the storefront's in-stock flag is refreshed afterwards. */
 export async function cancelOrders(orderIds: string[]) {
+  const result = await cancelOrdersInTransaction(orderIds)
+  markStorefrontStale()
+  return result
+}
+
+async function cancelOrdersInTransaction(orderIds: string[]) {
   await assertPermission("orders.manage")
   const prisma = getPrisma()
 

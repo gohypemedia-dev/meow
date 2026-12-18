@@ -20,7 +20,7 @@ export function AuthFormPanel({ children }: { children: ReactNode }) {
           width={1776}
           height={725}
           priority
-          className="h-auto w-[86vw] max-w-[370px] max-h-[151px] object-contain sm:w-[260px] sm:max-w-none sm:max-h-[84px] lg:w-auto lg:h-14"
+          className="h-auto w-[86vw] max-w-[370px] max-h-[151px] object-contain sm:w-[260px] sm:max-w-none sm:max-h-[106px] lg:w-[300px] lg:max-h-[123px]"
         />
       </Link>
 

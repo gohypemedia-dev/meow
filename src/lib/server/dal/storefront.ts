@@ -7,12 +7,13 @@ import type { AvailableCoupon } from "@/lib/coupons"
 import { getPrisma } from "@/lib/server/db"
 import { STOREFRONT_CACHE_SECONDS, STOREFRONT_CACHE_TAG } from "@/lib/server/storefront-cache"
 import { CLEAN_BEAN, type CleanBeanData } from "@/lib/storefront"
+import { preferOptimizedImage } from "@/lib/optimized-images"
 
 /** The storefront sells one product: this slug, else the newest active product. */
 export const STOREFRONT_PRODUCT_SLUG = "clean-bean"
 
 function imageUrl(objectKey: string) {
-  if (objectKey.startsWith("/")) return objectKey
+  if (objectKey.startsWith("/")) return preferOptimizedImage(objectKey)
   if (objectKey.startsWith("uploads/")) return `/${objectKey}`
   const baseUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "")
   return baseUrl ? `${baseUrl}/${objectKey}` : null
@@ -176,7 +177,7 @@ const loadStorefrontData = unstable_cache(
     ])
     return { product, coupons }
   },
-  ["storefront-data-v1"],
+  ["storefront-data-v2"],
   { tags: [STOREFRONT_CACHE_TAG], revalidate: STOREFRONT_CACHE_SECONDS },
 )
 

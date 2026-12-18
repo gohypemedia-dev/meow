@@ -101,7 +101,7 @@ export default function HeroBackground() {
           style={{ width: "119vw", aspectRatio: "941 / 1672", left: "-14vw", bottom: "-4vw" }}
         >
           <Image
-            src="/hero-cat-hills-mobile-v2.png"
+            src="/hero-cat-hills-mobile-v2.webp"
             alt="Meow Ganics Litter Hills & Peeking Cat Mobile"
             fill
             sizes="119vw"
@@ -127,7 +127,7 @@ export default function HeroBackground() {
         }}
       >
         <Image
-          src="/hero-cat-hills-v2.png"
+          src="/hero-cat-hills-v2.webp"
           alt="Meow Ganics Litter Hills & Peeking Cat"
           fill
           sizes="130vw"
@@ -141,7 +141,7 @@ export default function HeroBackground() {
       <div className="hidden md:flex lg:hidden absolute bottom-0 inset-x-0 w-full justify-center items-end pointer-events-none z-10 overflow-hidden">
         <div className="relative w-full aspect-[1672/941] min-h-[300px] md:min-h-[340px] max-h-[66vh] md:max-h-[74vh]">
           <Image
-            src="/hero-cat-hills.png"
+            src="/hero-cat-hills.webp"
             alt="Meow Ganics Litter Hills & Peeking Cat"
             fill
             sizes="100vw"

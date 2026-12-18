@@ -39,10 +39,12 @@ export const metadata: Metadata = {
 
 /**
  * Storefront pages are prerendered with the product, coupons and website
- * content from the database. Saving in the dashboard revalidates them right
- * away; this is only a safety net for changes made elsewhere (stock, orders).
+ * content from the database. Dashboard saves and orders refresh them on
+ * demand (cache tag "storefront"), so this daily rebuild is only a safety net.
+ * Keeping it long means visits are served from Vercel's cache and the Neon
+ * database can stay asleep.
  */
-export const revalidate = 600;
+export const revalidate = 86400;
 
 export default async function RootLayout({
   children,
