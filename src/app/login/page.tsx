@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 
 import { resolvePage } from "@/lib/page-content"
 import { isStaffRole } from "@/lib/roles"
+import { safeNextPath } from "@/lib/safe-next"
 import { getCurrentUser } from "@/lib/server/dal/auth"
 import { getSiteContent } from "@/lib/server/dal/site-content"
 
@@ -15,13 +16,14 @@ export const metadata: Metadata = {
   description: "Sign in to your Meowganics account to manage orders, track deliveries, and access your profile.",
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+  const { next: rawNext } = await searchParams
+  const next = safeNextPath(Array.isArray(rawNext) ? rawNext[0] : rawNext)
+
+  // Signed in already (including straight back from Google): send them on.
   const user = await getCurrentUser()
   if (user) {
-    if (isStaffRole(user.role)) {
-      redirect("/dashboard")
-    }
-    redirect("/account")
+    redirect(isStaffRole(user.role) ? "/dashboard" : next)
   }
 
   const page = resolvePage("loginPage", (await getSiteContent()).loginPage)
@@ -46,7 +48,7 @@ export default async function LoginPage() {
       ) : null}
 
       <AuthFormPanel>
-        <LoginPanel />
+        <LoginPanel next={next} />
       </AuthFormPanel>
     </main>
   )

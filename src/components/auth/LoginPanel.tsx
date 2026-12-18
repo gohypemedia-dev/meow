@@ -24,7 +24,7 @@ function GoogleIcon() {
   )
 }
 
-export function LoginPanel() {
+export function LoginPanel({ next = "/#product" }: { next?: string }) {
   const page = usePageContent("loginPage")
   const [password, setPassword] = useState("")
   const [isPending, setIsPending] = useState(false)
@@ -49,7 +49,7 @@ export function LoginPanel() {
       }
 
       const role = result.data?.user.role
-      const destination = role === "ADMIN" || role === "SUB_ADMIN" ? "/dashboard" : "/"
+      const destination = role === "ADMIN" || role === "SUB_ADMIN" ? "/dashboard" : next
       window.location.replace(destination)
     } catch {
       setIsPending(false)
@@ -63,7 +63,8 @@ export function LoginPanel() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        // Back through /login, which sends staff to the dashboard and customers on to `next`.
+        callbackURL: `/login?next=${encodeURIComponent(next)}`,
       })
 
       if (result?.error) {

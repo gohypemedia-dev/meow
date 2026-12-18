@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, PawPrint, X } from "lucide-react";
 
@@ -10,11 +10,21 @@ import { useProfileDrawer } from "@/context/ProfileDrawerContext";
 
 /**
  * The customer profile as a side panel, like the cart. Loads fresh data each
- * time it opens; signed-out visitors get a log-in prompt.
+ * time it opens; signed-out visitors are sent to the login page.
  */
 export default function ProfileDrawer() {
   const { isOpen, state, closeProfile, reloadProfile } = useProfileDrawer();
+  const pathname = usePathname();
+  const loginHref = pathname && pathname !== "/" ? `/login?next=${encodeURIComponent(pathname)}` : "/login";
   const [retrying, setRetrying] = useState(false);
+  const router = useRouter();
+
+  // Session expired or never existed: use the real login page, not a prompt here.
+  useEffect(() => {
+    if (!isOpen || state.status !== "signedOut") return;
+    closeProfile();
+    router.push(loginHref);
+  }, [isOpen, state.status, closeProfile, router, loginHref]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -69,28 +79,7 @@ export default function ProfileDrawer() {
                       <PawPrint className="size-11 fill-black/85 text-black/85" />
                     </div>
                     {state.status === "signedOut" ? (
-                      <>
-                        <h2 className="mt-5 font-heading text-2xl font-semibold">Your Meowganics profile</h2>
-                        <p className="mt-2 max-w-[260px] text-sm text-white/65">
-                          Log in to see your orders, paw points and your cat&apos;s details.
-                        </p>
-                        <div className="mt-6 grid w-full max-w-[300px] gap-2.5">
-                          <Link
-                            href="/login"
-                            onClick={closeProfile}
-                            className="flex h-12 items-center justify-center rounded-full bg-white font-heading text-sm font-semibold text-black hover:bg-white/90 transition"
-                          >
-                            Log in
-                          </Link>
-                          <Link
-                            href="/signin"
-                            onClick={closeProfile}
-                            className="flex h-12 items-center justify-center rounded-full border border-white/70 font-heading text-sm font-semibold hover:bg-white hover:text-black transition"
-                          >
-                            Create account
-                          </Link>
-                        </div>
-                      </>
+                      <Loader2 className="mt-5 size-6 animate-spin text-white/60" aria-label="Opening the login page" />
                     ) : (
                       <>
                         <p className="mt-5 max-w-[260px] text-sm text-white/75">{state.message}</p>

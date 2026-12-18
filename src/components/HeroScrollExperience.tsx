@@ -221,6 +221,19 @@ export default function HeroScrollExperience() {
     });
   }, [smoothProgress]);
 
+  // "/#product" (e.g. right after login) opens straight on the product details card,
+  // skipping the intro animation. Scrolling up still works from there.
+  useEffect(() => {
+    if (window.location.hash !== "#product") return;
+    const totalDistance = Math.max(window.innerHeight * 1.60, 1150);
+    virtualScroll.current = totalDistance;
+    scrollProgress.jump(1);
+    smoothProgress.jump(1);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    const frame = requestAnimationFrame(() => setStage("details"));
+    return () => cancelAnimationFrame(frame);
+  }, [scrollProgress, smoothProgress]);
+
   // Positions and dimensions
   const heroStartX = isMobileView
     ? typeof mobileHeroX === "number"

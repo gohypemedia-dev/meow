@@ -2,9 +2,11 @@
 
 import React from "react";
 import { motion } from "framer-motion";
+import { usePathname, useRouter } from "next/navigation";
 import ProfileIcon from "@/components/ProfileIcon";
 import { useCart } from "@/context/CartContext";
 import { useProfileDrawer } from "@/context/ProfileDrawerContext";
+import { authClient } from "@/lib/auth-client";
 
 interface ProfileMenuProps {
   theme?: "frameless" | "brutalist" | "glass-dark" | "glass-light";
@@ -20,6 +22,9 @@ export default function ProfileMenu({
 }: ProfileMenuProps) {
   const { openProfile } = useProfileDrawer();
   const { closeCart } = useCart();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { data: session, isPending } = authClient.useSession();
   const isFrameless = theme === "frameless";
   const isBrutalist = theme === "brutalist";
   const isGlassDark = theme === "glass-dark";
@@ -33,11 +38,15 @@ export default function ProfileMenu({
     : "bg-white/90 hover:bg-white text-brand-black rounded-full border border-black/15 shadow-[0_4px_16px_rgba(0,0,0,0.14)]";
 
   return (
-    // Opens the profile side panel (log-in prompt when signed out).
+    // Signed in: opens the profile side panel. Signed out: goes to the login page.
     <button
       type="button"
       onClick={() => {
         closeCart();
+        if (!isPending && !session) {
+          router.push(pathname && pathname !== "/" ? `/login?next=${encodeURIComponent(pathname)}` : "/login");
+          return;
+        }
         openProfile();
       }}
       aria-label="Account"
