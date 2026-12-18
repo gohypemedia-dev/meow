@@ -103,13 +103,37 @@ let googleAuthEnv: z.infer<typeof googleAuthEnvSchema> | undefined
 let razorpayEnv: z.infer<typeof razorpayEnvSchema> | undefined
 let siteEnv: z.infer<typeof siteEnvSchema> | undefined
 
+const LOCAL_URL = "http://localhost:3000"
+
+function isLocalUrl(value: string | undefined) {
+  return !value || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(value)
+}
+
+/**
+ * Public origin used for auth callbacks (e.g. Google's redirect URI).
+ * On Vercel a missing or localhost BETTER_AUTH_URL would send customers back
+ * to localhost after Google sign-in, so fall back to the site's real domain.
+ */
+function resolveAuthUrl(): string {
+  const explicit = process.env.BETTER_AUTH_URL?.trim()
+  if (!process.env.VERCEL || !isLocalUrl(explicit)) return explicit || LOCAL_URL
+
+  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim()
+  if (site && !isLocalUrl(site)) return site
+  const vercelHost =
+    process.env.VERCEL_ENV === "production"
+      ? process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL
+      : process.env.VERCEL_URL
+  return vercelHost ? `https://${vercelHost}` : LOCAL_URL
+}
+
 export function getDatabaseEnv() {
   databaseEnv ??= databaseEnvSchema.parse(process.env)
   return databaseEnv
 }
 
 export function getAuthEnv() {
-  authEnv ??= authEnvSchema.parse(process.env)
+  authEnv ??= authEnvSchema.parse({ ...process.env, BETTER_AUTH_URL: resolveAuthUrl() })
   return authEnv
 }
 
@@ -139,7 +163,7 @@ export function getRazorpayEnv() {
 }
 
 export function getSiteEnv() {
-  siteEnv ??= siteEnvSchema.parse(process.env)
+  siteEnv ??= siteEnvSchema.parse({ ...process.env, BETTER_AUTH_URL: resolveAuthUrl() })
   return siteEnv
 }
 
