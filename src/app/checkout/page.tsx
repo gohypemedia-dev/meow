@@ -1,19 +1,25 @@
 import type { Metadata } from "next"
 
-import { CheckoutPage } from "@/components/CheckoutPage"
-import { CartProvider } from "@/lib/cart-context"
+import StorefrontCheckout from "@/components/checkout/StorefrontCheckout"
+import { getRazorpayEnv } from "@/lib/server/env"
 
 export const metadata: Metadata = {
   title: "Checkout | Meowganics",
-  description: "Complete your Meowganics order. Enter your shipping details and payment information.",
+  description: "Complete your Meowganics order: delivery details and payment.",
 }
 
-// TODO: this checkout (copied from the framing backend) still reads its own cart
-// in lib/cart-context; connect it to the storefront cart in context/CartContext.
-export default function Page() {
-  return (
-    <CartProvider>
-      <CheckoutPage />
-    </CartProvider>
-  )
+/**
+ * Reads the storefront cart (context/CartContext) from the root layout. Online
+ * payment is offered only when Razorpay keys are set; otherwise cash on delivery.
+ * The page stays static (no per-visit server work), so it costs nothing to serve.
+ */
+export default function CheckoutRoute() {
+  let onlinePaymentEnabled = false
+  try {
+    const env = getRazorpayEnv()
+    onlinePaymentEnabled = Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET)
+  } catch {
+    onlinePaymentEnabled = false
+  }
+  return <StorefrontCheckout onlinePaymentEnabled={onlinePaymentEnabled} />
 }

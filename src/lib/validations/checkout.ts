@@ -6,6 +6,16 @@ export const checkoutItemSchema = z.object({
   quantity: z.number().int().min(1).max(20),
 })
 
+/** Only when it differs from the delivery address. */
+export const billingAddressSchema = z.object({
+  name: z.string().trim().min(1, "Enter the billing name.").max(160),
+  address1: z.string().trim().min(3, "Enter the billing street address.").max(200),
+  address2: z.string().trim().max(200).default(""),
+  city: z.string().trim().min(1, "Enter the billing city.").max(100),
+  state: z.string().trim().min(1, "Select the billing state.").max(100),
+  postalCode: z.string().trim().min(3, "Enter the billing PIN code.").max(12),
+})
+
 export const checkoutInputSchema = z.object({
   email: z
     .string()
@@ -31,6 +41,7 @@ export const checkoutInputSchema = z.object({
   paymentMethod: z.string().trim().min(1).max(32).default("upi"),
   promoCode: z.string().trim().toUpperCase().max(40).optional(),
   giftMessage: z.string().trim().max(500).optional(),
+  billingAddress: billingAddressSchema.optional(),
   newsletter: z.boolean().default(false),
   analyticsSessionId: z.string().trim().max(64).optional(),
   items: z

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCart } from "@/context/CartContext";
 import { useCleanBean, useStorefrontCoupons, formatPrice } from "@/lib/useCleanBean";
@@ -21,6 +22,7 @@ export default function CartDrawer() {
   const cleanBean = useCleanBean();
   const availableCoupons = useStorefrontCoupons();
   const page = usePageContent("cartDrawer");
+  const router = useRouter();
   const fmt = (n: number) => formatPrice(n, cleanBean.currencyCode);
 
   const [quantity, setQuantity] = useState<number>(1);
@@ -102,10 +104,27 @@ export default function CartDrawer() {
     setCouponMessage({ text: `'${trimmed}' isn't a valid coupon code`, isError: true });
   };
 
-  // TODO: send the order to the custom backend once checkout is built.
-  const handleCheckout = async () => {
+  // Make sure the bag holds the quantity shown here, then go to checkout
+  // (an applied coupon travels along as ?code=…).
+  const handleCheckout = () => {
     setIsCheckingOut(true);
-    alert(page.text("checkout", "comingSoon"));
+    const inBag = cart.reduce((sum, item) => sum + item.quantity, 0);
+    if (inBag !== quantity) {
+      clearCart();
+      addToCart(
+        {
+          productId: "clean-bean-original",
+          name: cleanBean.name,
+          size: { id: "standard", name: page.text("product", "size"), volume: page.text("product", "volume") },
+          price: cleanBean.price,
+          image: cleanBean.image,
+          quantity,
+        },
+        false
+      );
+    }
+    closeCart();
+    router.push(appliedCoupon ? `/checkout?code=${encodeURIComponent(appliedCoupon.code)}` : "/checkout");
     setIsCheckingOut(false);
   };
 

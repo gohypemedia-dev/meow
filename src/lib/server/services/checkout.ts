@@ -364,6 +364,16 @@ export async function placeStorefrontOrder(
       postalCode: input.postalCode,
       country: input.country,
       phone: input.phone,
+      // Billing address, kept with the order only when it differs from delivery.
+      ...(input.billingAddress
+        ? {
+            billing: {
+              ...input.billingAddress,
+              address2: input.billingAddress.address2 || undefined,
+              country: input.country,
+            },
+          }
+        : {}),
     }
 
     const customerUser =

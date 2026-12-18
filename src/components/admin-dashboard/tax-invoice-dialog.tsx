@@ -56,6 +56,16 @@ export type InvoiceLikeOrder = {
     postalCode?: string
     country?: string
     phone?: string
+    /** Set when the customer gave a different billing address at checkout. */
+    billing?: {
+      name?: string
+      address1?: string
+      address2?: string
+      city?: string
+      state?: string
+      postalCode?: string
+      country?: string
+    }
   } | null
   items: Array<{
     id: string
@@ -293,7 +303,7 @@ export function TaxInvoiceSheet({
             Bill To (Customer)
           </p>
           <div className="mt-1.5 space-y-0.5 font-medium text-black">
-            <p className="text-sm font-bold text-black">{customerName}</p>
+            <p className="text-sm font-bold text-black">{order.shippingAddress?.billing?.name || customerName}</p>
             <p className="text-black/75">{order.email}</p>
             {order.shippingAddress?.phone && (
               <p className="text-black/75">Phone: {order.shippingAddress.phone}</p>
@@ -301,12 +311,12 @@ export function TaxInvoiceSheet({
             {order.shippingAddress ? (
               <p className="text-black/75">
                 {[
-                  order.shippingAddress.address1,
-                  order.shippingAddress.address2,
-                  order.shippingAddress.city,
-                  order.shippingAddress.state,
-                  order.shippingAddress.postalCode,
-                  order.shippingAddress.country,
+                  (order.shippingAddress.billing ?? order.shippingAddress).address1,
+                  (order.shippingAddress.billing ?? order.shippingAddress).address2,
+                  (order.shippingAddress.billing ?? order.shippingAddress).city,
+                  (order.shippingAddress.billing ?? order.shippingAddress).state,
+                  (order.shippingAddress.billing ?? order.shippingAddress).postalCode,
+                  (order.shippingAddress.billing ?? order.shippingAddress).country,
                 ]
                   .filter(Boolean)
                   .join(", ")}
