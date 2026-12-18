@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, PawPrint, X } from "lucide-react";
@@ -49,19 +49,22 @@ export default function ProfileDrawer() {
             className="absolute inset-0 bg-white/45 backdrop-blur-xl"
           />
 
-          <div className="absolute inset-0 min-[480px]:left-auto flex items-center justify-center min-[480px]:justify-end p-3 pointer-events-none">
+          <div className="absolute inset-0 min-[480px]:left-auto flex items-center justify-center min-[480px]:justify-end p-3 lg:p-6 pointer-events-none">
             <motion.aside
               aria-label="Your profile"
               initial={{ x: "110%", opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "110%", opacity: 0 }}
               transition={{ type: "spring", damping: 28, stiffness: 280 }}
-              className="pointer-events-auto relative flex h-[calc(100svh-1.5rem)] max-h-[880px] w-full max-w-[420px] flex-col overflow-hidden rounded-[36px] bg-[radial-gradient(120%_80%_at_50%_0%,#FFFFFF_0%,#FEF8EA_55%,#CFE5F8_100%)] text-black shadow-[0_25px_70px_rgba(0,0,0,0.3)] ring-1 ring-black/5"
+              className="pointer-events-auto relative flex max-h-[calc(100svh-1.5rem)] w-full max-w-[420px] flex-col overflow-hidden rounded-[36px] lg:max-h-[calc(100svh-3rem)] lg:max-w-[390px] lg:rounded-[38px] bg-[radial-gradient(120%_80%_at_50%_0%,#FFFFFF_0%,#FEF8EA_55%,#CFE5F8_100%)] text-black shadow-[0_25px_70px_rgba(0,0,0,0.3)] ring-1 ring-black/5"
             >
-              <div data-lenis-prevent className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 [&>*]:shrink-0">
-                {state.status === "ready" ? (
+              {state.status === "ready" ? (
+                <FitToScreen>
                   <ProfileContent profile={state.profile} variant="drawer" onChange={reloadProfile} onClose={closeProfile} />
-                ) : state.status === "loading" ? (
+                </FitToScreen>
+              ) : (
+              <div className="flex min-h-[min(520px,calc(100svh-1.5rem))] flex-1 flex-col gap-3 p-3 [&>*]:shrink-0">
+                {state.status === "loading" ? (
                   <div className="flex flex-1 items-center justify-center">
                     <Loader2 className="size-6 animate-spin text-black/40" aria-label="Loading your profile" />
                   </div>
@@ -99,10 +102,58 @@ export default function ProfileDrawer() {
                   </div>
                 )}
               </div>
+              )}
             </motion.aside>
           </div>
         </div>
       )}
     </AnimatePresence>
+  );
+}
+
+/**
+ * Shows the whole profile without scrolling: the panel is as tall as its
+ * content, and on screens too short for that the content is zoomed down to fit.
+ * CSS `zoom` (unlike transform: scale) re-lays out at the smaller size, so
+ * borders and text stay sharp instead of blurring.
+ */
+function FitToScreen({ children }: { children: React.ReactNode }) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef(1);
+  const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+
+    const measure = () => {
+      // Measure at full size with zoom briefly removed (no paint happens in between).
+      // Deriving it from the zoomed height loops: zoom changes the width, text
+      // re-wraps, the height changes, zoom changes again… which made it shake.
+      const previous = inner.style.zoom;
+      inner.style.zoom = "1";
+      const natural = inner.getBoundingClientRect().height;
+      inner.style.zoom = previous;
+      if (!natural) return;
+      const edge = window.innerWidth >= 1024 ? 48 : 24; // panel's gap to the screen (lg:p-6 / p-3)
+      const next = Math.min(1, (window.innerHeight - edge) / natural);
+      if (Math.abs(next - zoomRef.current) < 0.005) return;
+      zoomRef.current = next;
+      setZoom(next);
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(inner);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  return (
+    <div ref={innerRef} className="flex flex-col gap-3 p-3 [&>*]:shrink-0" style={zoom < 1 ? { zoom } : undefined}>
+      {children}
+    </div>
   );
 }

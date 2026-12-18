@@ -11,6 +11,7 @@ import { useCart } from "@/context/CartContext";
 import { useCleanBean, formatPrice } from "@/lib/useCleanBean";
 import { isCouponTag } from "@/lib/coupons";
 import { usePageContent } from "@/lib/site-content-context";
+import { SHOW_PRODUCT_EVENT } from "@/lib/show-product";
 import CartIcon from "@/components/CartIcon";
 import ProfileMenu from "@/components/ProfileMenu";
 
@@ -224,14 +225,27 @@ export default function HeroScrollExperience() {
   // "/#product" (e.g. right after login) opens straight on the product details card,
   // skipping the intro animation. Scrolling up still works from there.
   useEffect(() => {
-    if (window.location.hash !== "#product") return;
-    const totalDistance = Math.max(window.innerHeight * 1.60, 1150);
-    virtualScroll.current = totalDistance;
-    scrollProgress.jump(1);
-    smoothProgress.jump(1);
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    const frame = requestAnimationFrame(() => setStage("details"));
-    return () => cancelAnimationFrame(frame);
+    let frame = 0;
+    const openDetails = () => {
+      const totalDistance = Math.max(window.innerHeight * 1.60, 1150);
+      virtualScroll.current = totalDistance;
+      scrollProgress.jump(1);
+      smoothProgress.jump(1);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        setStage("details");
+        // Drop "#product" only once the card is open (effects can run twice in dev).
+        if (window.location.hash) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      });
+    };
+    if (window.location.hash === "#product") openDetails();
+    window.addEventListener(SHOW_PRODUCT_EVENT, openDetails);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener(SHOW_PRODUCT_EVENT, openDetails);
+    };
   }, [scrollProgress, smoothProgress]);
 
   // Positions and dimensions

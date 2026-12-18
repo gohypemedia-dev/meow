@@ -5,7 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "@/generated/prisma/client"
 import { getDatabaseEnv } from "@/lib/server/env"
 
-const SCHEMA_VERSION = "2026-12-16-v5-pool"
+const SCHEMA_VERSION = "2026-12-18-v6-pet-image"
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined

@@ -289,7 +289,7 @@ function PolicyEditor({ value, onChange }: { value: PolicyContent; onChange: (va
 const PAGE_PATHS: Record<SiteContentKey, string> = {
   homePage: "/",
   offerBanner: "/",
-  productPage: "/product",
+  productPage: "/#product",
   cartDrawer: "/",
   contactPage: "/contact-us",
   loginPage: "/login",

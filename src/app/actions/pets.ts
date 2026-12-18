@@ -42,14 +42,16 @@ export async function savePetAction(input: unknown) {
       const result = await prisma.pet.updateMany({ where: { id, userId: user.id }, data })
       if (result.count === 0) return { success: false as const, message: "That pet couldn't be found." }
       after(() => notifyPetSaved({ userId: user.id, petId: id, isNew: false }))
+      revalidatePath("/account")
+      return { success: true as const, id }
     } else {
       const count = await prisma.pet.count({ where: { userId: user.id } })
       if (count >= MAX_PETS) return { success: false as const, message: `You can add up to ${MAX_PETS} pets.` }
       const created = await prisma.pet.create({ data: { ...data, userId: user.id }, select: { id: true } })
       after(() => notifyPetSaved({ userId: user.id, petId: created.id, isNew: true }))
+      revalidatePath("/account")
+      return { success: true as const, id: created.id }
     }
-    revalidatePath("/account")
-    return { success: true as const }
   } catch (error) {
     console.error("[pets] save failed", error)
     return { success: false as const, message: "Your pet's details couldn't be saved. Try again." }

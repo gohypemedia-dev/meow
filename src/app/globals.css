@@ -26,6 +26,8 @@ html {
 }
 
 :root {
+  /* Height of any fixed header above full-screen pages (login, sign-up, track order). None today. */
+  --header-stack-height: 0px;
   --background: 0 0% 100%;
   --foreground: 0 0% 7%;
   --card: 0 0% 100%;

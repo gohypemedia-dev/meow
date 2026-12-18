@@ -19,11 +19,14 @@ export type CustomerPet = {
   birthday: string | null;
   weightKg: number | null;
   notes: string | null;
+  /** Photo URL; null = default cat tile. */
+  image: string | null;
 };
 
 export type ProfileUser = {
   name: string | null;
   email: string;
+  phone: string | null;
   image: string | null;
   isStaff: boolean;
   verified: boolean;

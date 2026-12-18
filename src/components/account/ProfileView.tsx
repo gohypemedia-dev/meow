@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BadgeCheck,
+  Camera,
   Cat,
   ChevronLeft,
   Headset,
@@ -25,12 +26,14 @@ import {
   X,
 } from "lucide-react";
 
+import { updateProfileAction } from "@/app/actions/account";
 import { deletePetAction, savePetAction } from "@/app/actions/pets";
 import type { AccountProfile, CustomerOrder, CustomerPet } from "@/lib/account";
 // import CartIcon from "@/components/CartIcon"; (bottom bar)
 // import { useCart } from "@/context/CartContext"; (bottom bar)
 import { authClient } from "@/lib/auth-client";
 import { usePageContent } from "@/lib/site-content-context";
+import { PRODUCT_DETAILS_HREF, showProductIfOnHome } from "@/lib/show-product";
 import { formatPrice } from "@/lib/useCleanBean";
 
 export type { CustomerOrder, CustomerPet } from "@/lib/account";
@@ -144,6 +147,183 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
+/* ───────────────────────── Profile photo ───────────────────────── */
+
+/** Centre-crops and shrinks a photo to a 512px square WebP before upload. */
+async function shrinkPhoto(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const size = Math.min(512, side);
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas unavailable");
+  context.imageSmoothingQuality = "high";
+  context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.88));
+  if (blob) return blob;
+  // Older Safari can't encode WebP.
+  const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+  if (!jpeg) throw new Error("Could not process photo");
+  return jpeg;
+}
+
+/** Sends a shrunk photo: the profile photo, or a cat's photo when `petId` is given. */
+async function uploadPhoto(photo: Blob, petId?: string): Promise<string | null> {
+  const body = new FormData();
+  body.append("photo", photo, photo.type === "image/webp" ? "photo.webp" : "photo.jpg");
+  if (petId) body.append("petId", petId);
+  const response = await fetch("/api/account/avatar", { method: "POST", body });
+  if (response.ok) return null;
+  const result = (await response.json().catch(() => ({}))) as { error?: string };
+  return result.error ?? "The photo couldn't be uploaded. Try again.";
+}
+
+/** Picks, shrinks and uploads a profile photo; `pick()` opens the file chooser. */
+function usePhotoUpload(onUploaded: () => void) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const upload = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      setError("Choose an image file.");
+      return;
+    }
+    setError(null);
+    setUploading(true);
+    try {
+      const failed = await uploadPhoto(await shrinkPhoto(file));
+      if (failed) {
+        setError(failed);
+        return;
+      }
+      onUploaded();
+    } catch {
+      setError("That photo couldn't be read. Try a different one.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const input = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept="image/*"
+      className="sr-only"
+      tabIndex={-1}
+      aria-hidden="true"
+      onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file) void upload(file);
+      }}
+    />
+  );
+
+  return { input, uploading, error, pick: () => inputRef.current?.click() };
+}
+
+/* ───────────────────────── Profile form ───────────────────────── */
+
+function ProfileForm({
+  user,
+  onDone,
+  onChange,
+}: {
+  user: AccountProfile["user"];
+  onDone: () => void;
+  onChange: () => void;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(user.name ?? "");
+  const [phone, setPhone] = useState(user.phone ?? "");
+  const photo = usePhotoUpload(onChange);
+
+  const save = (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const result = await updateProfileAction({ name, phone });
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+      onChange();
+      onDone();
+    });
+  };
+
+  return (
+    <form onSubmit={save} className="space-y-3.5">
+      {photo.input}
+      <div className="flex items-center gap-4">
+        <div className="relative size-16 shrink-0 overflow-hidden rounded-full bg-[linear-gradient(160deg,#A9D3F4,#3E6F99)] ring-2 ring-white shadow">
+          {user.image ? (
+            <Image src={user.image} alt="" fill sizes="64px" className="object-cover" />
+          ) : (
+            <span className="flex size-full items-center justify-center font-heading text-xl font-bold text-white">
+              {initials(user.name, user.email)}
+            </span>
+          )}
+          {photo.uploading && (
+            <span className="absolute inset-0 flex items-center justify-center bg-black/45">
+              <Loader2 className="size-5 animate-spin text-white" />
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={photo.pick}
+          disabled={photo.uploading}
+          className="flex h-10 items-center gap-2 rounded-full border border-black/15 bg-white/80 px-4 text-sm font-semibold hover:bg-white disabled:opacity-60 cursor-pointer"
+        >
+          <Camera className="size-4" />
+          {photo.uploading ? "Uploading…" : user.image ? "Change photo" : "Add photo"}
+        </button>
+      </div>
+      {photo.error && <p className="text-xs font-medium text-rose-700">{photo.error}</p>}
+
+      <label className="block space-y-1.5">
+        <span className="text-xs font-semibold text-black/60">Name</span>
+        <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={FIELD} />
+      </label>
+      <label className="block space-y-1.5">
+        <span className="text-xs font-semibold text-black/60">Phone</span>
+        <input
+          type="tel"
+          inputMode="tel"
+          maxLength={20}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="e.g. 98765 43210"
+          autoComplete="tel"
+          className={FIELD}
+        />
+      </label>
+      <label className="block space-y-1.5">
+        <span className="text-xs font-semibold text-black/60">Email</span>
+        <input value={user.email} readOnly disabled className={`${FIELD} cursor-not-allowed text-black/50`} />
+      </label>
+
+      {error && <p className="rounded-2xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs font-medium text-rose-700">{error}</p>}
+
+      <button
+        type="submit"
+        disabled={isPending || photo.uploading}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-black font-heading text-sm font-bold text-white hover:bg-black/85 disabled:opacity-60 cursor-pointer"
+      >
+        {isPending && <Loader2 className="size-4 animate-spin" />}
+        Save
+      </button>
+    </form>
+  );
+}
+
 /* ───────────────────────── Pet form ───────────────────────── */
 
 const FIELD =
@@ -164,6 +344,27 @@ function PetForm({ pet, onDone, onChange }: { pet: CustomerPet | null; onDone: (
     setForm((current) => ({ ...current, [key]: value }));
   const today = new Date().toISOString().slice(0, 10);
 
+  // Chosen photo is shrunk now and uploaded after the details save (a new cat needs its id first).
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<{ blob: Blob; preview: string } | null>(null);
+  useEffect(() => () => {
+    if (photo) URL.revokeObjectURL(photo.preview);
+  }, [photo]);
+  const choosePhoto = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      setError("Choose an image file.");
+      return;
+    }
+    try {
+      const blob = await shrinkPhoto(file);
+      setError(null);
+      setPhoto({ blob, preview: URL.createObjectURL(blob) });
+    } catch {
+      setError("That photo couldn't be read. Try a different one.");
+    }
+  };
+  const shownPhoto = photo?.preview ?? pet?.image ?? null;
+
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -172,6 +373,14 @@ function PetForm({ pet, onDone, onChange }: { pet: CustomerPet | null; onDone: (
       if (!result.success) {
         setError(result.message);
         return;
+      }
+      if (photo) {
+        const failed = await uploadPhoto(photo.blob, result.id);
+        if (failed) {
+          onChange();
+          setError(`Details saved, but ${failed.charAt(0).toLowerCase()}${failed.slice(1)}`);
+          return;
+        }
       }
       onChange();
       onDone();
@@ -194,6 +403,37 @@ function PetForm({ pet, onDone, onChange }: { pet: CustomerPet | null; onDone: (
 
   return (
     <form onSubmit={save} className="space-y-3.5">
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void choosePhoto(file);
+        }}
+      />
+      <div className="flex items-center gap-4">
+        <div className={`relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-[20px] ${shownPhoto ? "" : CHROME}`}>
+          {shownPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local blob preview
+            <img src={shownPhoto} alt="" className="size-full object-cover" />
+          ) : (
+            <Cat className="size-8 text-black/80" strokeWidth={2.2} />
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => photoInputRef.current?.click()}
+          className="flex h-10 items-center gap-2 rounded-full border border-black/15 bg-white/80 px-4 text-sm font-semibold hover:bg-white cursor-pointer"
+        >
+          <Camera className="size-4" />
+          {shownPhoto ? "Change photo" : "Add a photo"}
+        </button>
+      </div>
       <label className="block space-y-1.5">
         <span className="text-xs font-semibold text-black/60">Name</span>
         <input required maxLength={60} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Mochi" className={FIELD} />
@@ -287,7 +527,8 @@ export function ProfileContent({
   const contact = usePageContent("contactPage");
   const whatsapp = contact.text("phone", "number").replace(/\D/g, "");
 
-  const [sheet, setSheet] = useState<null | { kind: "orders" } | { kind: "pet"; pet: CustomerPet | null }>(null);
+  const [sheet, setSheet] = useState<null | { kind: "orders" } | { kind: "profile" } | { kind: "pet"; pet: CustomerPet | null }>(null);
+  const headerPhoto = usePhotoUpload(onChange);
   const [activePetId, setActivePetId] = useState<string | null>(pets[0]?.id ?? null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -376,7 +617,23 @@ export function ProfileContent({
                     {initials(user.name, user.email)}
                   </span>
                 )}
+                {headerPhoto.uploading && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+                    <Loader2 className="size-6 animate-spin text-white" aria-label="Uploading photo" />
+                  </span>
+                )}
               </div>
+              {headerPhoto.input}
+              <button
+                type="button"
+                onClick={headerPhoto.pick}
+                disabled={headerPhoto.uploading}
+                aria-label={user.image ? "Change profile photo" : "Add profile photo"}
+                title={user.image ? "Change photo" : "Add photo"}
+                className="absolute -bottom-0.5 -right-0.5 flex size-8 items-center justify-center rounded-full bg-white text-black shadow-[0_4px_12px_rgba(0,0,0,0.35)] ring-[3px] ring-[#111] transition hover:scale-105 disabled:opacity-60 cursor-pointer"
+              >
+                <Camera className="size-4" strokeWidth={2.2} />
+              </button>
             </div>
             <div className="text-center">
               <p className="font-heading text-2xl font-semibold leading-none">{compactCount(rewards.points)}</p>
@@ -387,7 +644,17 @@ export function ProfileContent({
           <h1 className="mt-3 flex items-center justify-center gap-1.5 text-center font-heading text-xl font-semibold">
             <span className="truncate">{displayName}</span>
             {user.verified && <BadgeCheck className="size-5 shrink-0 fill-[#A9D3F4] text-black" aria-label="Verified" />}
+            <button
+              type="button"
+              onClick={() => setSheet({ kind: "profile" })}
+              aria-label="Edit your details"
+              title="Edit your details"
+              className="ml-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white cursor-pointer"
+            >
+              <Pencil className="size-3.5" />
+            </button>
           </h1>
+          {headerPhoto.error && <p className="mt-1 text-center text-xs text-rose-300">{headerPhoto.error}</p>}
           <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 text-xs text-white/55">
             {tagline.map((item, index) => (
               <React.Fragment key={`${item}-${index}`}>
@@ -450,8 +717,11 @@ export function ProfileContent({
               </button>
             ) : (
               <Link
-                href="/product"
-                onClick={onClose}
+                href={PRODUCT_DETAILS_HREF}
+                onClick={() => {
+                  onClose?.();
+                  showProductIfOnHome();
+                }}
                 className="mt-3 flex h-11 w-full items-center justify-center rounded-full bg-black font-heading text-sm font-semibold text-white shadow-[0_6px_16px_rgba(0,0,0,0.3)] hover:bg-black/85 transition"
               >
                 Shop now
@@ -540,11 +810,18 @@ export function ProfileContent({
                 )}
               </div>
             </div>
-            <div className={`flex w-[42%] shrink-0 items-center justify-center rounded-[24px] p-3 aspect-[5/4] ${GRAY_CARD}`}>
-              <div className={`flex size-20 items-center justify-center rounded-[22px] rotate-[-6deg] ${CHROME}`}>
-                <Cat className="size-10 text-black/85" strokeWidth={2.2} />
+            {pet?.image ? (
+              <div className="relative w-[42%] shrink-0 overflow-hidden rounded-[24px] aspect-[5/4] shadow-[0_8px_20px_rgba(62,111,153,0.25)] ring-1 ring-black/5">
+                <Image src={pet.image} alt={pet.name} fill sizes="180px" className="object-cover" />
               </div>
-            </div>
+            ) : (
+              // Default tile until a photo is added.
+              <div className={`flex w-[42%] shrink-0 items-center justify-center rounded-[24px] p-3 aspect-[5/4] ${GRAY_CARD}`}>
+                <div className={`flex size-20 items-center justify-center rounded-[22px] rotate-[-6deg] ${CHROME}`}>
+                  <Cat className="size-10 text-black/85" strokeWidth={2.2} />
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -556,7 +833,7 @@ export function ProfileContent({
         >
           {[
             { label: "Home", href: "/", icon: <House className="size-5" /> },
-            { label: "Shop", href: "/product", icon: <ShoppingBag className="size-5" /> },
+            { label: "Shop", href: PRODUCT_DETAILS_HREF, icon: <ShoppingBag className="size-5" /> },
           ].map((item) => (
             <Link
               key={item.label}
@@ -638,6 +915,11 @@ export function ProfileContent({
                 </li>
               ))}
             </ul>
+          </Sheet>
+        )}
+        {sheet?.kind === "profile" && (
+          <Sheet key="profile" title="Edit profile" onClose={() => setSheet(null)}>
+            <ProfileForm user={user} onDone={() => setSheet(null)} onChange={onChange} />
           </Sheet>
         )}
         {sheet?.kind === "pet" && (

@@ -124,6 +124,7 @@ export const PetScalarFieldEnum = {
   birthday: 'birthday',
   weightKg: 'weightKg',
   notes: 'notes',
+  image: 'image',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

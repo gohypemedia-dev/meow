@@ -30,6 +30,7 @@ export async function getAccountProfile(user: CurrentUser): Promise<AccountProfi
     user: {
       name: user.name,
       email: user.email,
+      phone: user.phone ?? null,
       image: user.image,
       isStaff: user.role === "ADMIN" || user.role === "SUB_ADMIN",
       verified: profile?.emailVerified ?? false,
@@ -57,6 +58,7 @@ export async function getAccountProfile(user: CurrentUser): Promise<AccountProfi
       birthday: pet.birthday ? pet.birthday.toISOString().slice(0, 10) : null,
       weightKg: pet.weightKg ? Number(pet.weightKg) : null,
       notes: pet.notes,
+      image: pet.image,
     })),
   }
 }

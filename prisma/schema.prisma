@@ -144,6 +144,8 @@ model Pet {
   weightKg  Decimal?  @db.Decimal(5, 2)
   /// Health, diet or litter notes.
   notes     String?
+  /// Photo URL (R2, under pets/{userId}/); null shows the default cat tile.
+  image     String?
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
