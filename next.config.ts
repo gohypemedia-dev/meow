@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["192.168.88.25"],
   // Old or short addresses (from earlier links, emails or saved banners) go to the real pages.
   async redirects() {
     return [

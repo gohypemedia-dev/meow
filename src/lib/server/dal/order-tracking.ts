@@ -40,13 +40,22 @@ const STATUS_COPY: Record<TrackedOrder["status"], { label: string; detail: strin
  * Public, unauthenticated lookup. The email (and optional PIN code) act as
  * the shared secret, so nothing is returned unless both match.
  */
-export async function findOrderForTracking(lookup: TrackOrderLookup): Promise<TrackedOrder | null> {
+export async function findOrderForTracking(
+  lookup: TrackOrderLookup,
+  user?: { id: string; email: string } | null,
+): Promise<TrackedOrder | null> {
   const number = Number.parseInt(lookup.order, 10)
   if (!Number.isFinite(number) || number <= 0) return null
 
+  const normalizedEmail = lookup.email.trim()
+  const isSignedInAccountEmail = user && user.email.toLowerCase() === normalizedEmail.toLowerCase()
+
   const order = await getPrisma().order.findFirst({
     // Email typed with different capitals or spaces should still match.
-    where: { number, email: { equals: lookup.email.trim(), mode: "insensitive" } },
+    // If signed in with their account email, also match orders linked to their userId.
+    where: isSignedInAccountEmail
+      ? { number, OR: [{ email: { equals: normalizedEmail, mode: "insensitive" } }, { userId: user.id }] }
+      : { number, email: { equals: normalizedEmail, mode: "insensitive" } },
     select: {
       number: true,
       status: true,

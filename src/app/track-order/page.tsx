@@ -36,7 +36,10 @@ const FIELD =
 const PRIMARY =
   "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-black font-heading text-sm font-semibold text-white shadow-[0_8px_20px_rgba(17,17,17,0.22)] transition hover:bg-black/85"
 
-async function resolveLookup(params: TrackOrderSearchParams) {
+async function resolveLookup(
+  params: TrackOrderSearchParams,
+  user?: { id: string; email: string } | null,
+) {
   if (params.status === "invalid") {
     return { message: "Enter your order number and the email used at checkout.", order: null }
   }
@@ -52,7 +55,7 @@ async function resolveLookup(params: TrackOrderSearchParams) {
     return { message: "Enter your order number and the email used at checkout.", order: null }
   }
   try {
-    const order = await findOrderForTracking(parsed.data)
+    const order = await findOrderForTracking(parsed.data, user)
     return order
       ? { message: null, order }
       : {
@@ -129,10 +132,10 @@ export default async function TrackOrderPage({
   searchParams: Promise<TrackOrderSearchParams>
 }) {
   const params = await searchParams
-  const [lookup, siteContent, user] = await Promise.all([
-    resolveLookup(params),
+  const user = await getCurrentUser().catch(() => null)
+  const [lookup, siteContent] = await Promise.all([
+    resolveLookup(params, user),
     getSiteContent(),
-    getCurrentUser().catch(() => null),
   ])
   const page = resolvePage("trackOrderPage", siteContent.trackOrderPage)
   const showAccount = page.show("signIn")
