@@ -117,7 +117,7 @@ export default function ProfileDrawer() {
  * CSS `zoom` (unlike transform: scale) re-lays out at the smaller size, so
  * borders and text stay sharp instead of blurring.
  */
-function FitToScreen({ children }: { children: React.ReactNode }) {
+export function FitToScreen({ children }: { children: React.ReactNode }) {
   const innerRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef(1);
   const [zoom, setZoom] = useState(1);

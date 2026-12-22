@@ -1,8 +1,10 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowLeft, Check, Package, Search, Truck, X } from "lucide-react"
+import { Check, Package, Search, Truck, X } from "lucide-react"
 
 import { trackOrderAction } from "@/app/actions/track-order"
+import HeroScrollExperience from "@/components/HeroScrollExperience"
+import { FitToScreen } from "@/components/account/ProfileDrawer"
 import { resolvePage } from "@/lib/page-content"
 import { getCurrentUser } from "@/lib/server/dal/auth"
 import { findOrderForTracking, type TrackedOrder } from "@/lib/server/dal/order-tracking"
@@ -127,52 +129,42 @@ export default async function TrackOrderPage({
   const order = lookup.order
 
   return (
-    <main className={`min-h-svh ${PAGE_BG} pb-14 text-black`}>
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-4 sm:px-8 sm:pt-6">
-        <Link href="/" aria-label="Meowganics home" className="transition-opacity hover:opacity-80">
-          <Image
-            src="/meowganics_logo_transparent.png"
-            alt="Meowganics"
-            width={1776}
-            height={725}
-            priority
-            className="h-auto w-[150px] sm:w-[190px]"
-          />
-        </Link>
-        <Link
-          href="/"
-          className="flex items-center gap-1.5 rounded-full bg-white/70 px-3.5 py-2 text-xs font-semibold text-black/70 ring-1 ring-black/5 transition hover:bg-white hover:text-black"
+    <main className={`relative min-h-svh ${PAGE_BG} text-black`}>
+      <div className="fixed inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <HeroScrollExperience />
+      </div>
+      <div className="fixed inset-0 bg-white/45 backdrop-blur-xl" aria-hidden="true" />
+
+      <div className="relative flex min-h-svh items-center justify-center min-[480px]:justify-end p-3 lg:p-6">
+        <aside
+          aria-label="Track your order"
+          className="relative flex max-h-[calc(100svh-1.5rem)] w-full max-w-[440px] flex-col overflow-hidden rounded-[36px] lg:max-h-[calc(100svh-3rem)] lg:rounded-[38px] bg-[radial-gradient(120%_80%_at_50%_0%,#FFFFFF_0%,#FEF8EA_55%,#CFE5F8_100%)] text-black shadow-[0_25px_70px_rgba(0,0,0,0.3)] ring-1 ring-black/5"
         >
-          <ArrowLeft className="size-3.5" />
-          Back to shop
-        </Link>
-      </header>
-
-      <div className="mx-auto mt-6 w-full max-w-6xl px-4 sm:mt-10 sm:px-8">
-        <div className="mb-6 sm:mb-8">
-          <h1 className="font-heading text-3xl font-semibold sm:text-4xl">{page.text("intro", "heading")}</h1>
-          <p className="mt-1 text-sm text-black/55">{page.text("intro", "text")}</p>
-        </div>
-
-        <div className="max-w-2xl">
-          <div className="space-y-4">
+          <FitToScreen>
             {/* Result */}
             {order && (
-              <section aria-live="polite" className={`rounded-[32px] p-5 text-white sm:p-7 ${DARK_CARD}`}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-wider text-white/50">Order</p>
-                    <p className="font-heading text-2xl font-semibold">{order.reference}</p>
-                  </div>
+              <section aria-live="polite" className={`rounded-[30px] p-5 text-white ${DARK_CARD}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <Link
+                    href="/"
+                    aria-label="Back to shop"
+                    className="flex size-10 items-center justify-center rounded-full border border-white/30 bg-white/5 text-white transition hover:bg-white/15"
+                  >
+                    <X className="size-5" />
+                  </Link>
                   <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/15">
                     {order.statusLabel}
                   </span>
+                </div>
+                <div className="mt-3">
+                  <p className="text-xs uppercase tracking-wider text-white/50">Order</p>
+                  <p className="font-heading text-2xl font-semibold">{order.reference}</p>
                 </div>
                 <p className="mt-2 text-sm text-white/65">{order.statusDetail}</p>
 
                 <Progress status={order.status} />
 
-                <dl className="mt-6 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                <dl className="mt-5 grid grid-cols-2 gap-2.5 text-sm">
                   <div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/10">
                     <dt className="text-[11px] uppercase tracking-wider text-white/45">Placed</dt>
                     <dd className="mt-0.5 font-semibold">{formatDate(order.placedAt)}</dd>
@@ -182,7 +174,7 @@ export default async function TrackOrderPage({
                     <dd className="mt-0.5 font-semibold">{formatMoney(order.total)}</dd>
                   </div>
                   {order.city && (
-                    <div className="col-span-2 rounded-2xl bg-white/10 p-3 ring-1 ring-white/10 sm:col-span-1">
+                    <div className="col-span-2 rounded-2xl bg-white/10 p-3 ring-1 ring-white/10">
                       <dt className="text-[11px] uppercase tracking-wider text-white/45">Delivering to</dt>
                       <dd className="mt-0.5 truncate font-semibold">{order.city}</dd>
                     </div>
@@ -209,78 +201,157 @@ export default async function TrackOrderPage({
               </section>
             )}
 
-            {/* Lookup */}
-            <section className={`rounded-[30px] p-5 sm:p-6 ${LIGHT_CARD}`}>
-              <h2 className="flex items-center gap-2.5 font-heading text-lg font-semibold">
-                <span className="flex size-8 items-center justify-center rounded-full bg-black text-white">
-                  <Search className="size-4" />
-                </span>
-                {order ? "Track another order" : "Find your order"}
-              </h2>
-
-              {lookup.message && (
-                <p role="status" className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
-                  {lookup.message}
-                </p>
-              )}
-
-              <form action={trackOrderAction} className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-black/60">Order number</span>
-                  <input
-                    name="order-number"
-                    type="text"
-                    required
-                    autoComplete="off"
-                    defaultValue={params.order ?? ""}
-                    placeholder="e.g. MG-00012"
-                    className={FIELD}
-                  />
-                </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-semibold text-black/60">Email used at checkout</span>
-                  <input
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    defaultValue={params.email ?? user?.email ?? ""}
-                    placeholder="you@example.com"
-                    className={FIELD}
-                  />
-                </label>
-                <label className="block space-y-1.5 sm:col-span-2">
-                  <span className="text-xs font-semibold text-black/60">
-                    Delivery PIN code <span className="font-normal text-black/40">(optional)</span>
+            {/* Details when order is found, otherwise lookup form */}
+            {order ? (
+              <section className={`rounded-[30px] p-5 ${LIGHT_CARD}`}>
+                <h2 className="flex items-center gap-2.5 font-heading text-lg font-semibold">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-black text-white">
+                    <Package className="size-4" />
                   </span>
-                  <input
-                    name="postcode"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    autoComplete="postal-code"
-                    defaultValue={params.postcode ?? ""}
-                    placeholder="110001"
-                    className={FIELD}
-                  />
-                </label>
-                <button type="submit" className={`${PRIMARY} mt-2 sm:col-span-2`}>
-                  {page.text("intro", "button")}
-                </button>
-              </form>
-              <p className="mt-3 text-center text-xs text-black/45">
-                Your order number is in your confirmation email. Need help?{" "}
-                <Link href="/contact-us" className="underline underline-offset-2 hover:text-black">
-                  Contact us
-                </Link>
-                {" · "}
-                <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-black">
-                  Privacy Policy
-                </Link>
-              </p>
-            </section>
-          </div>
-        </div>
+                  Order details
+                </h2>
+
+                <dl className="mt-4 space-y-2 text-sm">
+                  <div className="flex justify-between text-black/65">
+                    <dt>Subtotal</dt>
+                    <dd className="font-medium text-black">{formatMoney(order.subtotal)}</dd>
+                  </div>
+                  <div className="flex justify-between text-black/65">
+                    <dt>Shipping{order.shippingMethod ? ` (${order.shippingMethod})` : ""}</dt>
+                    <dd className="font-medium text-black">
+                      {order.shipping === 0 ? "Free" : formatMoney(order.shipping)}
+                    </dd>
+                  </div>
+                  {order.discount > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <dt>Discount</dt>
+                      <dd className="font-medium">−{formatMoney(order.discount)}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-black/10 pt-2 font-heading text-base font-semibold text-black">
+                    <dt>Total</dt>
+                    <dd>{formatMoney(order.total)}</dd>
+                  </div>
+                </dl>
+
+                {(order.shippingAddress || order.paymentMethod) && (
+                  <div className="mt-4 grid gap-3 border-t border-black/10 pt-4 text-xs text-black/65">
+                    {order.shippingAddress && (
+                      <div>
+                        <p className="font-semibold uppercase tracking-wider text-black/45">Delivery address</p>
+                        <p className="mt-1 text-sm text-black/80">
+                          {[
+                            order.shippingAddress.name,
+                            order.shippingAddress.line1,
+                            [order.shippingAddress.city, order.shippingAddress.state, order.shippingAddress.postalCode]
+                              .filter(Boolean)
+                              .join(" "),
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </p>
+                      </div>
+                    )}
+                    {order.paymentMethod && (
+                      <div>
+                        <p className="font-semibold uppercase tracking-wider text-black/45">Payment</p>
+                        <p className="mt-0.5 text-sm text-black/80">{order.paymentMethod}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-5 flex items-center justify-between gap-3 border-t border-black/10 pt-4 text-xs">
+                  <Link href="/track-order" className="font-semibold text-black underline underline-offset-2 hover:text-black/70">
+                    Track another order
+                  </Link>
+                  <Link href="/contact-us" className="text-black/55 underline underline-offset-2 hover:text-black">
+                    Need help?
+                  </Link>
+                </div>
+              </section>
+            ) : (
+              <section className={`rounded-[30px] p-5 ${LIGHT_CARD}`}>
+                <div className="flex items-center justify-between gap-2.5">
+                  <h2 className="flex items-center gap-2.5 font-heading text-lg font-semibold">
+                    <span className="flex size-8 items-center justify-center rounded-full bg-black text-white">
+                      <Search className="size-4" />
+                    </span>
+                    Find your order
+                  </h2>
+                  <Link
+                    href="/"
+                    aria-label="Back to shop"
+                    className="flex size-9 items-center justify-center rounded-full border border-black/15 bg-white/70 text-black/70 transition hover:bg-white hover:text-black"
+                  >
+                    <X className="size-4" />
+                  </Link>
+                </div>
+
+                {lookup.message && (
+                  <p role="status" className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                    {lookup.message}
+                  </p>
+                )}
+
+                <form action={trackOrderAction} className="mt-4 grid gap-3">
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-black/60">Order number</span>
+                    <input
+                      name="order-number"
+                      type="text"
+                      required
+                      autoComplete="off"
+                      defaultValue={params.order ?? ""}
+                      placeholder="e.g. MG-00012"
+                      className={FIELD}
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-black/60">Email used at checkout</span>
+                    <input
+                      name="email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      defaultValue={params.email ?? user?.email ?? ""}
+                      placeholder="you@example.com"
+                      className={FIELD}
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-black/60">
+                      Delivery PIN code <span className="font-normal text-black/40">(optional)</span>
+                    </span>
+                    <input
+                      name="postcode"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      autoComplete="postal-code"
+                      defaultValue={params.postcode ?? ""}
+                      placeholder="110001"
+                      className={FIELD}
+                    />
+                  </label>
+                  <button type="submit" className={`${PRIMARY} mt-2`}>
+                    {page.text("intro", "button")}
+                  </button>
+                </form>
+                <p className="mt-3 text-center text-xs text-black/45">
+                  Your order number is in your confirmation email. Need help?{" "}
+                  <Link href="/contact-us" className="underline underline-offset-2 hover:text-black">
+                    Contact us
+                  </Link>
+                  {" · "}
+                  <Link href="/privacy-policy" className="underline underline-offset-2 hover:text-black">
+                    Privacy Policy
+                  </Link>
+                </p>
+              </section>
+            )}
+          </FitToScreen>
+        </aside>
       </div>
     </main>
   )

@@ -10,11 +10,22 @@ export type TrackedOrder = {
   statusDetail: string
   placedAt: string
   total: number
+  subtotal: number
+  discount: number
+  shipping: number
   currency: string
   itemCount: number
-  items: Array<{ title: string; quantity: number; image: string | null }>
+  items: Array<{ title: string; quantity: number; unitPrice: number; total: number; image: string | null }>
+  paymentMethod: string | null
   shippingMethod: string | null
   city: string | null
+  shippingAddress: {
+    name?: string
+    line1?: string
+    city?: string
+    state?: string
+    postalCode?: string
+  } | null
 }
 
 const STATUS_COPY: Record<TrackedOrder["status"], { label: string; detail: string }> = {
@@ -59,15 +70,21 @@ export async function findOrderForTracking(
     select: {
       number: true,
       status: true,
+      subtotal: true,
+      discount: true,
+      shipping: true,
       total: true,
       currency: true,
       createdAt: true,
+      paymentMethod: true,
       shippingMethod: true,
       shippingAddress: true,
       items: {
         select: {
           title: true,
           quantity: true,
+          unitPrice: true,
+          total: true,
           variant: {
             select: {
               product: {
@@ -103,6 +120,9 @@ export async function findOrderForTracking(
     statusDetail: copy.detail,
     placedAt: order.createdAt.toISOString(),
     total: Number(order.total),
+    subtotal: Number(order.subtotal),
+    discount: Number(order.discount),
+    shipping: Number(order.shipping),
     currency: order.currency,
     itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
     items: order.items.map((item) => {
@@ -111,11 +131,23 @@ export async function findOrderForTracking(
       return {
         title: item.title,
         quantity: item.quantity,
+        unitPrice: Number(item.unitPrice),
+        total: Number(item.total),
         image,
       }
     }),
+    paymentMethod: order.paymentMethod,
     shippingMethod: order.shippingMethod,
     city: typeof address?.city === "string" ? address.city : null,
+    shippingAddress: address
+      ? {
+          name: typeof address.name === "string" ? address.name : undefined,
+          line1: typeof address.line1 === "string" ? address.line1 : undefined,
+          city: typeof address.city === "string" ? address.city : undefined,
+          state: typeof address.state === "string" ? address.state : undefined,
+          postalCode: typeof address.postalCode === "string" ? address.postalCode : undefined,
+        }
+      : null,
   }
 }
 
