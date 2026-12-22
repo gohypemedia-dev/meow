@@ -12,7 +12,7 @@ export type TrackedOrder = {
   total: number
   currency: string
   itemCount: number
-  items: Array<{ title: string; quantity: number }>
+  items: Array<{ title: string; quantity: number; image: string | null }>
   shippingMethod: string | null
   city: string | null
 }
@@ -64,7 +64,21 @@ export async function findOrderForTracking(
       createdAt: true,
       shippingMethod: true,
       shippingAddress: true,
-      items: { select: { title: true, quantity: true } },
+      items: {
+        select: {
+          title: true,
+          quantity: true,
+          variant: {
+            select: {
+              product: {
+                select: {
+                  images: { take: 1, orderBy: { position: "asc" }, select: { objectKey: true } },
+                },
+              },
+            },
+          },
+        },
+      },
     },
   })
 
@@ -91,7 +105,15 @@ export async function findOrderForTracking(
     total: Number(order.total),
     currency: order.currency,
     itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
-    items: order.items,
+    items: order.items.map((item) => {
+      const key = item.variant?.product.images[0]?.objectKey ?? null
+      const image = key && (key.startsWith("http://") || key.startsWith("https://") || key.startsWith("/")) ? key : null
+      return {
+        title: item.title,
+        quantity: item.quantity,
+        image,
+      }
+    }),
     shippingMethod: order.shippingMethod,
     city: typeof address?.city === "string" ? address.city : null,
   }

@@ -1,11 +1,11 @@
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowLeft, Check, ChevronRight, Package, PawPrint, Search, Truck, X } from "lucide-react"
+import { ArrowLeft, Check, Package, Search, Truck, X } from "lucide-react"
 
 import { trackOrderAction } from "@/app/actions/track-order"
 import { resolvePage } from "@/lib/page-content"
 import { getCurrentUser } from "@/lib/server/dal/auth"
-import { findOrderForTracking, listRecentOrders, type RecentOrder, type TrackedOrder } from "@/lib/server/dal/order-tracking"
+import { findOrderForTracking, type TrackedOrder } from "@/lib/server/dal/order-tracking"
 import { getSiteContent } from "@/lib/server/dal/site-content"
 import { trackOrderLookupSchema } from "@/lib/validations/contact"
 
@@ -29,8 +29,6 @@ const LIGHT_CARD =
   "bg-[linear-gradient(150deg,#FFFFFF_0%,#FEF8EA_45%,#CFE5F8_100%)] border border-white/80 shadow-[inset_0_1px_0_#ffffff,0_12px_30px_rgba(17,17,17,0.10)]"
 const DARK_CARD =
   "bg-[linear-gradient(160deg,#3a3a3a_0%,#111111_38%,#050505_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_40px_rgba(17,17,17,0.35)]"
-const CHROME =
-  "bg-[radial-gradient(circle_at_30%_25%,#ffffff_0%,#CFE5F8_28%,#8FBEE5_68%,#3E6F99_100%)] shadow-[0_10px_24px_rgba(17,17,17,0.25),inset_0_-4px_10px_rgba(17,17,17,0.2)]"
 const FIELD =
   "h-12 w-full rounded-2xl border border-black/15 bg-white/85 px-4 text-[16px] sm:text-sm text-black outline-none transition placeholder:text-black/35 focus:border-black/60 focus:bg-white"
 const PRIMARY =
@@ -114,18 +112,6 @@ function Progress({ status }: { status: TrackedOrder["status"] }) {
   )
 }
 
-function StatusBadge({ order }: { order: Pick<RecentOrder, "status" | "statusLabel"> }) {
-  const tone =
-    order.status === "CANCELLED"
-      ? "bg-rose-100 text-rose-700"
-      : order.status === "FULFILLED"
-        ? "bg-[#CFE5F8] text-[#24527a]"
-        : order.status === "CONFIRMED"
-          ? "bg-amber-100 text-amber-800"
-          : "bg-black/5 text-black/70"
-  return <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone}`}>{order.statusLabel}</span>
-}
-
 export default async function TrackOrderPage({
   searchParams,
 }: {
@@ -138,8 +124,6 @@ export default async function TrackOrderPage({
     getSiteContent(),
   ])
   const page = resolvePage("trackOrderPage", siteContent.trackOrderPage)
-  const showAccount = page.show("signIn")
-  const recentOrders = user && showAccount ? await listRecentOrders(user).catch(() => []) : []
   const order = lookup.order
 
   return (
@@ -170,7 +154,7 @@ export default async function TrackOrderPage({
           <p className="mt-1 text-sm text-black/55">{page.text("intro", "text")}</p>
         </div>
 
-        <div className={`grid items-start gap-4 lg:gap-6 ${showAccount ? "lg:grid-cols-[minmax(0,1fr)_400px]" : "max-w-2xl"}`}>
+        <div className="max-w-2xl">
           <div className="space-y-4">
             {/* Result */}
             {order && (
@@ -205,10 +189,19 @@ export default async function TrackOrderPage({
                   )}
                 </dl>
 
-                <ul className="mt-4 space-y-1.5 border-t border-white/10 pt-4 text-sm text-white/75">
+                <ul className="mt-4 space-y-2.5 border-t border-white/10 pt-4 text-sm text-white/75">
                   {order.items.map((item, index) => (
-                    <li key={`${item.title}-${index}`} className="flex justify-between gap-3">
-                      <span className="truncate">{item.title}</span>
+                    <li key={`${item.title}-${index}`} className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10 ring-1 ring-white/15">
+                          {item.image ? (
+                            <Image src={item.image} alt={item.title} fill sizes="40px" className="object-cover" />
+                          ) : (
+                            <Package className="size-4 text-white/50" />
+                          )}
+                        </div>
+                        <span className="truncate">{item.title}</span>
+                      </div>
                       <span className="shrink-0 text-white/55">× {item.quantity}</span>
                     </li>
                   ))}
@@ -287,68 +280,6 @@ export default async function TrackOrderPage({
               </p>
             </section>
           </div>
-
-          {/* Account */}
-          {showAccount &&
-            (user ? (
-              <section className={`rounded-[30px] p-5 sm:p-6 lg:sticky lg:top-6 ${LIGHT_CARD}`}>
-                <h2 className="font-heading text-lg font-semibold">Your orders</h2>
-                <p className="mt-1 text-sm text-black/55">Signed in as {user.email}</p>
-                {recentOrders.length > 0 ? (
-                  <ul className="mt-4 space-y-2">
-                    {recentOrders.map((recent) => (
-                      <li key={recent.number}>
-                        <Link
-                          href={`/track-order?order=${recent.number}&email=${encodeURIComponent(recent.email)}`}
-                          className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white/75 px-4 py-3 transition hover:bg-white"
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-heading text-sm font-semibold">{recent.reference}</span>
-                            <span className="block text-xs text-black/50">
-                              {formatDate(recent.placedAt)} · {recent.itemCount} {recent.itemCount === 1 ? "bag" : "bags"} · {formatMoney(recent.total)}
-                            </span>
-                          </span>
-                          <StatusBadge order={recent} />
-                          <ChevronRight className="size-4 shrink-0 text-black/35" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <div className="mt-5 flex flex-col items-center rounded-2xl bg-white/60 px-4 py-6 text-center">
-                    <span className={`flex size-14 items-center justify-center rounded-full ${CHROME}`}>
-                      <PawPrint className="size-6 fill-black/85 text-black/85" />
-                    </span>
-                    <p className="mt-3 text-sm text-black/60">No orders yet. Your first bag of Clean Bean is a tap away.</p>
-                    <Link href="/#product" className={`${PRIMARY} mt-4 w-auto px-6`}>
-                      Shop now
-                    </Link>
-                  </div>
-                )}
-              </section>
-            ) : (
-              <section className={`rounded-[30px] p-5 text-white sm:p-6 lg:sticky lg:top-6 ${DARK_CARD}`}>
-                <span className={`flex size-14 items-center justify-center rounded-full ${CHROME}`}>
-                  <PawPrint className="size-6 fill-black/85 text-black/85" />
-                </span>
-                <h2 className="mt-4 font-heading text-xl font-semibold">{page.text("signIn", "heading")}</h2>
-                <p className="mt-1 text-sm text-white/60">{page.text("signIn", "text")}</p>
-                <div className="mt-5 grid gap-2.5">
-                  <Link
-                    href="/login?next=/track-order"
-                    className="flex h-12 items-center justify-center rounded-full bg-white font-heading text-sm font-semibold text-black transition hover:bg-white/90"
-                  >
-                    Log in
-                  </Link>
-                  <Link
-                    href="/signin"
-                    className="flex h-12 items-center justify-center rounded-full border border-white/60 font-heading text-sm font-semibold transition hover:bg-white hover:text-black"
-                  >
-                    Create account
-                  </Link>
-                </div>
-              </section>
-            ))}
         </div>
       </div>
     </main>
